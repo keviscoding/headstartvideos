@@ -184,3 +184,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 
 /* The smallest phones (320 px): the logo and both header buttons fit without a sideways scroll */
 @media (max-width: 360px) { .site-nav { gap: 12px; } .nav-actions { gap: 10px; } .cta-btn.nav-cta { padding: 8px 12px; } }
+
+/* "Why ChannelRecipe wins" argument list (2026-11-29) */
+.wins { display: flex; flex-direction: column; gap: 16px; }
+.win { display: grid; grid-template-columns: 52px 1fr; gap: 18px; background: var(--white); border: 1px solid var(--hairline);
+  border-radius: 18px; padding: 26px 28px; }
+.win-n { font: 800 26px/1 var(--font-display); color: var(--accent); }
+.win h3 { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 10px; }
+.win p { margin: 0 0 6px; font-size: 15px; line-height: 1.55; }
+.win-them { color: var(--ink-3); }
+.win-them b { color: var(--danger); }
+.win-us { color: var(--ink); }
+.win-us b { color: var(--success); }
+.win-why { color: var(--ink-2); margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed var(--hairline); }
+@media (max-width: 600px) { .win { grid-template-columns: 1fr; gap: 8px; padding: 22px 20px; } }
+.verdict-line { text-align: center; margin: 24px auto 0; max-width: 720px; font: 800 19px/1.4 var(--font-display); color: var(--ink); }
