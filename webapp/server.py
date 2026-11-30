@@ -2310,9 +2310,10 @@ async def privacy_page():
 async def terms_page():
     return web_assets.html_page(STATIC_DIR / "terms.html")
 
-# Headstart Channels coaching funnels — lightweight static pages that match the site's design
+# Headstart Channels coaching funnels — lightweight static pages that match the site's design.
+# Plain def: html_page stats and reads the file, and FastAPI runs that off the event loop.
 @app.get("/vsl", response_class=HTMLResponse)
-async def vsl_page():
+def vsl_page():
     from html import escape
     try:
         from webapp import video_config
@@ -2327,7 +2328,7 @@ async def vsl_page():
 
 
 @app.get("/webinar-replay", response_class=HTMLResponse)
-async def webinar_replay_page():
+def webinar_replay_page():
     from html import escape
     try:
         from webapp import video_config
@@ -2342,7 +2343,7 @@ async def webinar_replay_page():
 
 
 @app.get("/call", response_class=HTMLResponse)
-async def call_page():
+def call_page():
     from html import escape
     try:
         from webapp import video_config
@@ -2357,7 +2358,7 @@ async def call_page():
 
 
 @app.get("/applied", response_class=HTMLResponse)
-async def applied_page():
+def applied_page():
     from html import escape
     try:
         from webapp import video_config
