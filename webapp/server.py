@@ -2327,7 +2327,10 @@ async def harness_3d_page():
 # Search pages (2026-11-27): ChannelRecipe compared with other tools, and what Studio is. Each lives in static/seo/ under
 # its own slug and is served at that clean URL, its head (canonical, meta, JSON-LD) exactly as written.
 SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "crayo-alternative",
-             "invideo-alternative", "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator")
+             "invideo-alternative", "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator",
+             # Guides (2026-11-30), from that day's search research: what people ask, answered with Studio.
+             "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
+             "how-to-make-videos-like-zack-d-films")
 
 
 def _seo_page(slug: str):
