@@ -24,11 +24,12 @@ def test_webinar_embed_uses_its_own_ratio():
     assert "56.25%" not in html
 
 
-def test_vsl_stays_a_placeholder_until_an_embed_is_pasted():
+def test_vsl_is_the_homepage_step_one_player():
     html = render(VSL)
-    assert "<script" not in html
-    assert "fast.vidalytics.com" not in html
-    assert "webapp/video_config.py" in html
+    assert 'id="vidalytics_embed_FsUeuMprk2STLfto"' in html
+    assert "https://fast.vidalytics.com/embeds/tlH3XS0p/FsUeuMprk2STLfto/" in html
+    assert "padding-top: 56.25%" in html
+    assert html.count("vidalytics_embed_FsUeuMprk2STLfto") == 2
 
 
 def test_embed_config_rejects_a_value_that_could_break_the_script():
@@ -49,6 +50,6 @@ def test_pages_receive_the_configured_embeds():
     assert "<template id=\"webinar-embed\">" in webinar
     assert "vidalytics_embed_oIHdyfEi_KW5VE3y" in webinar
     assert "padding-top: 56.21%" in webinar
-    assert "vidalytics_embed_" not in vsl
-    assert "VSL placeholder" in vsl
+    assert "vidalytics_embed_FsUeuMprk2STLfto" in vsl
+    assert "fast.vidalytics.com/embeds/tlH3XS0p/FsUeuMprk2STLfto/" in vsl
     assert "__CALL_EMBED__" not in call and "__WEBINAR_EMBED__" not in webinar and "__VSL_EMBED__" not in vsl

@@ -4,9 +4,9 @@ Vidalytics v3 is a div plus a loader script, not an iframe URL. Each video is
 the div id, the loader base URL (the folder that contains loader.min.js), and
 the aspect padding-top from the embed code.
 
-Searched this branch and main for an existing Vidalytics VSL (including
-"REVISED FINAL KEVIS VSL WITH SOUND"). None is in the repo, so VSL stays empty
-and /vsl shows a placeholder until those three values are pasted here.
+The VSL is the player under "Step 1: Watch the video below" on
+https://headstartchannels.com. That homepage is a separate Vite app, not a
+template in this repo. The embed is in /assets/index-CCCa38OK.js.
 """
 from __future__ import annotations
 
@@ -60,8 +60,12 @@ WEBINAR = VidalyticsEmbed(
     padding_top="56.21%",
 )
 
-# VSL. Leave div_id empty until the embed code arrives.
-VSL = VidalyticsEmbed(div_id="", loader_base="", padding_top="56.25%")
+# VSL. Same player as the live homepage, under "Step 1: Watch the video below".
+VSL = VidalyticsEmbed(
+    div_id="vidalytics_embed_FsUeuMprk2STLfto",
+    loader_base="https://fast.vidalytics.com/embeds/tlH3XS0p/FsUeuMprk2STLfto/",
+    padding_top="56.25%",
+)
 
 
 def render(embed: VidalyticsEmbed) -> str:
