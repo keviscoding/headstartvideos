@@ -18,8 +18,9 @@
     .pill{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--hairline);border-radius:12px;padding:10px 14px;color:var(--ink-2);font-weight:600}
     h1{font:900 clamp(28px,4.2vw,44px) var(--font-display);letter-spacing:-.035em;line-height:1.04;margin:10px 0 10px}
     .sub{color:var(--ink-2);max-width:720px;margin:0 0 18px}
-    .video{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+    .video{position:relative;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.18)}
     .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .video-placeholder{padding:72px 24px;text-align:center;color:#d9d6ce;line-height:1.5}
     .cta{display:inline-flex;gap:10px;align-items:center;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:14px 22px;font:700 16px var(--font-body);text-decoration:none;cursor:pointer;transition:background .2s,transform .2s; margin:18px 0}
     .cta:hover{background:var(--accent-hover);transform:translateY(-1px)}
     .section{margin:34px 0}
@@ -37,7 +38,7 @@
     </header>
     <h1>Watch this first</h1>
     <p class="sub">A short VSL that explains our process and what gets students results.</p>
-    <div class="video" aria-label="VSL video"><iframe src="__VSL_EMBED_URL__" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="video" aria-label="VSL video">__VSL_EMBED__</div>
     <a id="apply-btn" class="cta" href="__APPLY_URL__">Apply now</a>
 
     <div class="section">

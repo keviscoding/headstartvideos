@@ -2312,17 +2312,17 @@ async def terms_page():
 
 # Headstart Channels coaching funnels — lightweight static pages that match the site's design.
 # Plain def: html_page stats and reads the file, and FastAPI runs that off the event loop.
+def _funnel_embed(name: str) -> str:
+    from webapp import video_config
+    return video_config.render(getattr(video_config, name))
+
+
 @app.get("/vsl", response_class=HTMLResponse)
 def vsl_page():
     from html import escape
-    try:
-        from webapp import video_config
-    except Exception:
-        class video_config:  # noqa: N801 - local fallback
-            VSL_EMBED_URL = ""
     apply_url = getattr(config, "APPLICATION_URL", "")
     return web_assets.html_page(STATIC_DIR / "vsl.html", fill={
-        "__VSL_EMBED_URL__": escape(getattr(video_config, "VSL_EMBED_URL", "") or "", quote=True),
+        "__VSL_EMBED__": _funnel_embed("VSL"),
         "__APPLY_URL__": escape(apply_url, quote=True),
     })
 
@@ -2330,14 +2330,9 @@ def vsl_page():
 @app.get("/webinar-replay", response_class=HTMLResponse)
 def webinar_replay_page():
     from html import escape
-    try:
-        from webapp import video_config
-    except Exception:
-        class video_config:  # noqa: N801 - local fallback
-            WEBINAR_EMBED_URL = ""
     apply_url = getattr(config, "APPLICATION_URL", "")
     return web_assets.html_page(STATIC_DIR / "webinar-replay.html", fill={
-        "__WEBINAR_EMBED_URL__": escape(getattr(video_config, "WEBINAR_EMBED_URL", "") or "", quote=True),
+        "__WEBINAR_EMBED__": _funnel_embed("WEBINAR"),
         "__APPLY_URL__": escape(apply_url, quote=True),
     })
 
@@ -2345,28 +2340,17 @@ def webinar_replay_page():
 @app.get("/call", response_class=HTMLResponse)
 def call_page():
     from html import escape
-    try:
-        from webapp import video_config
-    except Exception:
-        class video_config:  # noqa: N801 - local fallback
-            CALL_EMBED_URL = ""
     apply_url = getattr(config, "APPLICATION_URL", "")
     return web_assets.html_page(STATIC_DIR / "call.html", fill={
-        "__CALL_EMBED_URL__": escape(getattr(video_config, "CALL_EMBED_URL", "") or "", quote=True),
+        "__CALL_EMBED__": _funnel_embed("CALL"),
         "__APPLY_URL__": escape(apply_url, quote=True),
     })
 
 
 @app.get("/applied", response_class=HTMLResponse)
 def applied_page():
-    from html import escape
-    try:
-        from webapp import video_config
-    except Exception:
-        class video_config:  # noqa: N801 - local fallback
-            CALL_EMBED_URL = ""
     return web_assets.html_page(STATIC_DIR / "applied.html", fill={
-        "__CALL_EMBED_URL__": escape(getattr(video_config, "CALL_EMBED_URL", "") or "", quote=True),
+        "__CALL_EMBED__": _funnel_embed("CALL"),
     })
 
 
