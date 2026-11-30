@@ -17,5 +17,9 @@
 - [ChannelRecipe vs Clipchamp](https://channelrecipe.com/clipchamp-alternative): manual editor vs a video made from a title
 
 ## Guides
+- [Make faceless YouTube videos with Claude](https://channelrecipe.com/faceless-youtube-videos-with-claude): the Claude Code setup, step by step; Studio runs on your own Claude Pro or Max account
+- [Clone a YouTube channel's style with AI](https://channelrecipe.com/clone-youtube-channel-style): paste a channel, Studio learns its look, edit, sound and storytelling
+- [Stick figure AI video generator](https://channelrecipe.com/stick-figure-ai-video-generator): whole stick figure YouTube videos from a title
+- [How to make videos like Zack D Films](https://channelrecipe.com/how-to-make-videos-like-zack-d-films): 3D explainer Shorts in a real 3D engine, from a topic (not affiliated with Zack D Films)
 - [Money niches](https://channelrecipe.com/money-niche): faceless niches by earning potential
 - [Course](https://channelrecipe.com/course): how to start a faceless channel

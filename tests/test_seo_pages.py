@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient
 import webapp.server as server
 
 SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "crayo-alternative", "invideo-alternative",
-         "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator")
+         "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator",
+         "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
+         "how-to-make-videos-like-zack-d-films")
 
 
 def _ld(page: str) -> list:
@@ -73,3 +75,22 @@ def test_homepage_structured_data_matches_the_page():
     assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq] == shown and len(shown) >= 8
     for slug in SLUGS:
         assert f'href="/{slug}"' in page, slug  # linked from the footer
+
+
+def test_guides_faq_markup_matches_the_page_and_they_sell():
+    """The four guides (2026-11-30): the FAQPage says what the visible FAQ says, every page asks for the sale more than
+    once, and the Zack D Films page says we aren't affiliated."""
+    client = TestClient(server.app)
+    text = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
+    for slug in ("faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
+                 "how-to-make-videos-like-zack-d-films"):
+        page = client.get(f"/{slug}").text
+        graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
+        shown = [(text(q), text(a)) for q, a in
+                 re.findall(r'<summary class="faq-q">(.*?)</summary><div class="faq-a">(.*?)</div>', page, re.S)]
+        assert [(q["name"], q["acceptedAnswer"]["text"]) for q in graph["FAQPage"]["mainEntity"]] == shown, slug
+        assert len(shown) >= 5 and graph["HowTo"]["step"], slug
+        assert page.count('href="/app#local-studio"') >= 6, slug
+        assert len(re.search(r'<meta name="description" content="([^"]+)">', page).group(1)) <= 160, slug
+    zack = client.get("/how-to-make-videos-like-zack-d-films").text
+    assert "Not affiliated with or endorsed by Zack D Films" in zack
