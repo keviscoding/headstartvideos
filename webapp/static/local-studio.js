@@ -196,7 +196,7 @@ window.CRLocalStudio = (() => {
                 ['Projects', String(Number(m.projects || 0))],
                 ['Style clones', clones.limit==null ? Number(clones.used||0)+' · unlimited' : Number(clones.used||0)+' of '+clones.limit]];
             return '<aside class="ls-checklist ls-statcard" aria-label="Your studio"><div class="ls-checklist-head"><strong>Your studio</strong>'+
-                '<span class="ls-pill ok">Connected</span></div><dl>'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></aside>';
+                '<span class="ls-pill ok">Set up</span></div><dl>'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></aside>';
         }
         return '<aside class="ls-checklist" aria-label="Your progress"><div class="ls-checklist-head"><strong>'+
             (done===steps.length?'You’re all set':'Your first video in 3 steps')+'</strong><span>'+done+' of '+steps.length+'</span></div>'+
@@ -481,7 +481,10 @@ window.CRLocalStudio = (() => {
                     '<details class="ls-request-debug"><summary>Details for support</summary><small class="ls-request-id">Stage '+esc(stage.stage_id)+'</small>'+(stage.error_code?'<small>'+esc(stage.error_code)+'</small>':'')+'</details></section>';
             }).join(''):'<p>No Claude Code stages have been authorized for this project yet.</p>')+
             '<p class="ls-inline-note">'+esc(guidance.footer)+'</p>'+
-            '<a class="btn-secondary" href="http://127.0.0.1:7860/cr-setup" target="_blank" rel="noopener">'+esc(guidance.link)+'</a>';
+            '<a class="btn-secondary" href="'+SETUP_URL+'" target="_blank" rel="noopener">'+esc(guidance.link)+'</a>'+
+            // the link opens Studio on this computer, so it only answers while Studio is running (customer, 2026-12-01)
+            '<p class="ls-hero-hint">Studio needs to be running for this to open. Not opening? Double-click <b>'+
+            (platform==='mac'?'Start on Mac.command':'Start on Windows.cmd')+'</b> in your Studio folder, then try again.</p>';
     }
     async function requests(projectId, button) {
         const el=document.getElementById('ls-requests-'+projectId);if(!el)return;

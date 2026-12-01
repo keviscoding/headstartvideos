@@ -48,3 +48,13 @@ def test_the_cookie_banner_is_a_small_corner_card_that_leaves_room():
         body = app[app.index("function " + name):app.index("}", app.index("function " + name))]
         assert "classList.remove('cookie-open')" in body, name
     assert "classList.toggle('cookie-open'" in app
+
+
+def test_project_setup_link_says_studio_must_be_running():
+    """Customer, 2026-12-01: the project's "Open local setup" link hit a refused page because Studio was closed, while
+    the card said "Connected". The card only knows setup was done; the link tells them to start Studio first."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "webapp" / "static" / "local-studio.js").read_text()
+    assert '<span class="ls-pill ok">Connected</span>' not in js
+    i = js.index("esc(guidance.link)+'</a>'")
+    assert "Studio needs to be running for this to open" in js[i:i + 500]
