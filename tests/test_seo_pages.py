@@ -11,7 +11,8 @@ import webapp.server as server
 SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "crayo-alternative", "invideo-alternative",
          "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator",
          "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
-         "how-to-make-videos-like-zack-d-films")
+         "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
+         "how-to-make-videos-like-chloe-vs-history")
 
 
 def _ld(page: str) -> list:
@@ -83,7 +84,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
     client = TestClient(server.app)
     text = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
     for slug in ("faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
-                 "how-to-make-videos-like-zack-d-films"):
+                 "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
+                 "how-to-make-videos-like-chloe-vs-history"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -94,3 +96,17 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
         assert len(re.search(r'<meta name="description" content="([^"]+)">', page).group(1)) <= 160, slug
     zack = client.get("/how-to-make-videos-like-zack-d-films").text
     assert "Not affiliated with or endorsed by Zack D Films" in zack
+    chloe = client.get("/how-to-make-videos-like-chloe-vs-history").text
+    assert "Not affiliated with or endorsed by Chloe vs History" in chloe
+
+
+def test_owner_drafts_2026_12_01_ship_clean():
+    """The owner's two drafts: no draft markers, short titles, no earnings or YouTube-safe claims, no free trial offer."""
+    client = TestClient(server.app)
+    for slug in ("how-to-make-faceless-youtube-shorts", "how-to-make-videos-like-chloe-vs-history"):
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "2.1B", "noindex"):
+            assert bad not in page, (slug, bad)
+        assert len(re.search(r"<title>(.*?)</title>", page).group(1)) <= 60, slug
+        assert page.count("<h1") == 1 and "Last checked: 1 Dec 2026" in page, slug
+        assert "Disclosure: we make ChannelRecipe Studio" in page, slug

@@ -2330,7 +2330,9 @@ SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "
              "invideo-alternative", "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator",
              # Guides (2026-11-30), from that day's search research: what people ask, answered with Studio.
              "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
-             "how-to-make-videos-like-zack-d-films")
+             "how-to-make-videos-like-zack-d-films",
+             # Guides (2026-12-01), the owner's drafts: faceless Shorts with AI, and the cartoon history format.
+             "how-to-make-faceless-youtube-shorts", "how-to-make-videos-like-chloe-vs-history")
 
 
 def _seo_page(slug: str):
