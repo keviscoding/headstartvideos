@@ -1,5 +1,15 @@
 [
   {
+    "build": 135,
+    "date": "2026-12-01",
+    "title": "Roblox and 3D Shorts: no more clipping, characters that move",
+    "items": [
+      "Fixed: Roblox and 3D characters no longer clip. They don't go through each other, through themselves, through furniture or through walls. Every shot is checked frame by frame, and a shot with a clip is fixed or staged again, never published.",
+      "Improved: Hugs look like real hugs. The smaller one hugs round the neck, the bigger one round the waist, with no arms through bodies.",
+      "New: Characters come alive. They breathe, blink, move their mouths while they talk and turn their heads to whoever is speaking, so nobody stands frozen."
+    ]
+  },
+  {
     "build": 134,
     "date": "2026-11-19",
     "title": "Run Claude through Kie.ai or another provider",
