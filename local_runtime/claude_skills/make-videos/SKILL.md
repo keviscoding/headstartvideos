@@ -88,5 +88,6 @@ What they asked for: $ARGUMENTS
   it on instead (`progress(id)`, then `resume_video(id)` or, for a stopped Claude step, `recover_video` after their
   yes), which reuses its script, voice and pictures. Only if they insist on starting over, call `make_videos` again
   with `new_attempt=true`: a brand-new video that pays again for every step.
-- `options.carry_on_after_usage_reset` (off unless they choose it): if Claude's usage limit stops a video, Studio
-  tries that step once more by itself after the reset Claude reported, on their Claude plan.
+- `options.carry_on_after_usage_reset` (on by default; pass false only when they turn it off): if Claude's usage limit
+  stops a video, Studio carries it on by itself after the reset Claude reported (every 30 minutes when it gave none),
+  trying that step once more on their Claude plan, while Studio stays open. Tell creators this when a limit stops them.

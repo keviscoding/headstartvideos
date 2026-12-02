@@ -466,7 +466,7 @@ def test_the_card_promises_carrying_on_by_itself_only_when_chosen():
          "usage_line": cr_allowance.stopped_message("30 Oct, 03:00 AM", threed=True)}
     said = cr_recover._tell(dict(d, carry_on_after_reset=False), True, False, [1])
     assert "You can carry it on where it stopped then" in said and "by itself" not in said
-    assert "Studio carries it on by itself then, as you chose." in cr_recover._tell(dict(d, carry_on_after_reset=True),
+    assert "Studio carries it on by itself then (keep Studio open)." in cr_recover._tell(dict(d, carry_on_after_reset=True),
                                                                                    True, False, [1])
     script = (Path(__file__).parents[1] / "local_runtime" / "cr_workspace.js").read_text(encoding="utf-8")
     assert "you can carry it on where it stopped once your limit resets" in script

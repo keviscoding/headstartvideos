@@ -32,6 +32,8 @@ import time
 from pathlib import Path
 
 MAX_RANKING_BATCH = 15
+USAGE_MARGIN = 120                     # seconds after Claude's reported reset before a usage hold carries on by itself
+USAGE_RETRY = 1800                     # no reset time known: try every 30 minutes
 # work/error.json codes (shorts/ranking/make_ranking.py) that every waiting Short would stop on too. Claude's limits
 # only (claude_format, claude_timeout and claude_other belong to one topic's answer: the next topic may well work).
 SHARED = ("out_of_watches", "watch_service", "claude_usage_limit", "claude_auth", "claude_missing", "claude_model",
@@ -112,7 +114,8 @@ def plain_reason(kind: str, provider: str = "none") -> str:
     """What happened and what to do, in the creator's words, for the hold notice."""
     account = _ACCOUNT.get(provider, "A connected account")
     if kind == "usage_limit":
-        return "Claude's usage limit was reached, and every video waiting needs Claude. Carry on once it resets."
+        return ("Claude's usage limit was reached, and every video waiting needs Claude. Studio carries them on by "
+                "itself once it resets (keep Studio open), or press Carry on.")
     if kind == "model":
         return ("Claude Code couldn't use its model for a step: it isn't available on this account right now. Check "
                 "Verify both Claude models in Setup & accounts, then Carry on.")
@@ -184,6 +187,9 @@ class Keeper:
         self.check = None
         self.lock = threading.RLock()
         self.home = Path(home)
+        self.held_at = 0.0                                     # when the current hold began (its newest stop)
+        self.auto = True                                       # a usage-limit hold carries on by itself after the reset
+        self.auto_keys: list = []                              # the resets (or 30-minute slots) already carried on at
 
     @property
     def _queue(self) -> list:
@@ -209,7 +215,8 @@ class Keeper:
             data = {"saved_at": time.time(), "waiting": [k for k in map(_kept, waiting) if k], "held": kept,
                     "reason": reason, "code": code, "scope": scope,
                     "why": {s["slug"]: why[s["slug"]] for s in kept if why.get(s["slug"])},
-                    "codes": {s["slug"]: codes[s["slug"]] for s in kept if codes.get(s["slug"])}}
+                    "codes": {s["slug"]: codes[s["slug"]] for s in kept if codes.get(s["slug"])},
+                    "held_at": self.held_at, "auto_keys": self.auto_keys[-20:]}
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = self.path.with_name(f".cr-queue.{os.getpid()}.{threading.get_ident()}.tmp")
@@ -257,6 +264,11 @@ class Keeper:
                 self.reason = CLOSED if waiting else (str(data.get("reason") or "") or CLOSED)
                 self.code = "" if waiting else str(data.get("code") or "")
                 self.scope = "" if waiting or data.get("scope") not in ("all", "ranking") else data["scope"]
+                try:
+                    self.held_at = float(data.get("held_at") or 0) or time.time()
+                except (TypeError, ValueError):
+                    self.held_at = time.time()
+                self.auto_keys = [str(k) for k in data.get("auto_keys") or [] if isinstance(k, str)][-20:]
                 for spec in fresh:
                     self.why[spec["slug"]] = CLOSED if waiting else str(why.get(spec["slug"]) or self.reason)
                     code = "" if waiting else str(codes.get(spec["slug"]) or self.code)
@@ -408,6 +420,7 @@ class Keeper:
                 # video submitted from now on
                 self.holds += 1
                 self.reason, self.code = reason, code
+                self.held_at = time.time()
                 self.scope = "all" if scope == "all" or self.scope == "all" else scope
                 for spec in self.held:
                     if scope == "all" or is_ranking(spec):
@@ -475,6 +488,55 @@ class Keeper:
             self.studio._ensure_dispatcher()
         return len(go)
 
+    # ── carrying on by itself after Claude's usage resets (136) ────────────────────────────────────────────────────
+    def _reset_at(self):
+        """Claude's last reported reset (cr_allowance's saved file), if it came after this hold began."""
+        try:
+            saved = json.loads((self.home / ".cr-claude-allowance.json").read_text(encoding="utf-8"))
+            reset = float(saved.get("reset_at") or 0)
+        except (OSError, ValueError, TypeError, AttributeError):
+            return 0.0, ""
+        if reset and reset > self.held_at - 60:                  # (an older reset, already past, isn't this stop's)
+            return reset, str(saved.get("reset_label") or "")
+        return 0.0, ""
+
+    def auto_plan(self, now=None, on=True) -> dict:
+        """{"due": when the usage hold carries on by itself, "key", "label"} or {} when it doesn't (no usage hold,
+        turned off, already carried on at this reset)."""
+        now = time.time() if now is None else now
+        with self.lock:
+            if not self.held or self.code != "usage_limit" or not (self.auto and on):
+                return {}
+            reset, label = self._reset_at()
+            if reset:
+                due, key = reset + USAGE_MARGIN, f"reset:{int(reset)}"
+            else:
+                last = max([self.held_at] + [float(k.split(":", 1)[1]) * USAGE_RETRY for k in self.auto_keys
+                                             if k.startswith("slot:")])
+                due = last + USAGE_RETRY
+                key, label = f"slot:{int(due // USAGE_RETRY)}", ""
+            if key in self.auto_keys:
+                return {}
+            when = label or time.strftime("%H:%M", time.localtime(due))
+            return {"due": due, "key": key, "label": when}
+
+    def auto_release(self, now=None, on=True) -> int:
+        """Carry the usage-limit hold on once its time has come (Carry on, as the creator would press it). If Claude
+        still refuses, the first video stops on it again and the hold comes back with the next reset."""
+        now = time.time() if now is None else now
+        plan = self.auto_plan(now, on)
+        if not plan or now < plan["due"] or self.checking:
+            return 0
+        with self.lock:
+            self.auto_keys = (self.auto_keys + [plan["key"]])[-20:]
+        self.save()
+        return self.resume()
+
+    def set_auto(self, on):
+        with self.lock:
+            self.auto = bool(on)
+        self.save()
+
     def _forget(self, spec):
         self.why.pop(spec["slug"], None)
         self.codes.pop(spec["slug"], None)
@@ -496,7 +558,17 @@ class Keeper:
                     "reason": self.reason, "code": self.code, "scope": self.scope if self.held else "",
                     # Ranking Shorts held on used-up clip watches can carry on using credits, whatever held them since
                     "credits": any(self.codes.get(s["slug"]) == "out_of_watches" for s in self.held),
-                    "checking": self.checking, "waiting": len(self._queue), "max_ranking_batch": MAX_RANKING_BATCH}
+                    "checking": self.checking, "waiting": len(self._queue), "max_ranking_batch": MAX_RANKING_BATCH,
+                    "auto": self._auto_status()}
+
+    def _auto_status(self) -> dict:
+        try:
+            import cr_recover
+            on = cr_recover.studio_default(self.home)
+        except Exception:                                      # noqa: BLE001
+            on = True
+        plan = self.auto_plan(on=on) if self.held and self.code == "usage_limit" else {}
+        return {"on": bool(self.auto and on), "at": plan.get("label", ""), "usage_hold": self.code == "usage_limit"}
 
     def queue_rows(self, body):
         """The engine's /api/queue answer with each waiting video's place in line and the held ones (state held,
@@ -540,6 +612,18 @@ class Keeper:
             from flask import request
             credits = (request.get_json(silent=True) or {}).get("use_credits") is True
             return no_store(jsonify(resumed=self.resume(use_credits=credits), **self.status()))
+
+        @app.post("/cr-queue/auto")
+        def cr_queue_auto():
+            from flask import request
+            on = (request.get_json(silent=True) or {}).get("on") is True
+            try:
+                import cr_recover
+                cr_recover.set_studio_default(self.home, on)  # one switch: Studio's default for every video
+            except Exception:                                  # noqa: BLE001
+                pass
+            self.set_auto(on)
+            return no_store(jsonify(**self.status()))
 
         @app.post("/cr-queue/drop")
         def cr_queue_drop():

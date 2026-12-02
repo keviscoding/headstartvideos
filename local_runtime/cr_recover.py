@@ -15,8 +15,9 @@ place that decides, for a stopped video:
   reusing every completed step and receipt. Nothing else is ever run again.
 - safe_to_resume(job): whether Studio may carry a video on by itself: its last run stopped on this computer (Studio
   closed or crashed, a render, ffmpeg or the graphics browser, a killed worker) with no Claude step cut off or failed,
-  no uncertain media receipt and fewer than AUTO_LIMIT automatic resumes. A usage-limit stop only with the creator's
-  up-front choice (CARRY_ON), once Claude's reported reset has passed.
+  no uncertain media receipt and fewer than AUTO_LIMIT automatic resumes. A usage-limit stop once Claude's reported
+  reset has passed (every 30 minutes when Claude gave none), once per reset, unless the creator turned it off (CARRY_ON
+  for one video, SETTING for Studio; on by default since 136).
 - twins(): a stopped video of the same title, style and minutes as a new Create: Studio offers Resume first.
 - Watcher: when Studio is idle, carries on a video safe_to_resume allows.
 
@@ -45,7 +46,12 @@ USAGE_MARGIN = 120                     # seconds after Claude's reported reset b
 RETRY_BACKOFF = 600                    # an automatic resume Studio refused is tried again after this
 RUN_FILE = "cr-run.json"               # {"started", "studio_pid", "run_id", "ended"?, "state"?, "category"?, ...}
 AUTO_FILE = "cr-auto-resume.json"      # {"count", "runs": [{"at", "why"}], "last_try"?, "refused"?}
-CARRY_ON = "cr-carry-on.json"          # {"after_usage_reset": true, "at"}: the creator's up-front choice
+CARRY_ON = "cr-carry-on.json"          # {"after_usage_reset": true|false, "at"}: this video's choice
+# Studio's own default for videos with no choice of their own (136: ON unless the creator turned it off; a Pro plan's
+# 5-hour limit stopped every video and they waited for a person after the reset, 2026-12-01)
+SETTING = ".cr-carry-on.json"          # in Studio's home: {"after_usage_reset": false} turns the default off
+USAGE_RETRY = 1800                     # no reset time from Claude: carry on every 30 minutes until it works
+USAGE_TRIES = 12                       # ...at most this many times for one stop (6 hours), then it waits for the creator
 CANCELLED = "cr-cancelled.json"        # {"at", "why"}: the creator cancelled it (running or queued) or removed it from a
                                        # hold; Studio never carries it on by itself until the creator starts it again
 # a stop on this computer that a second run can get past (cr_failure categories)
@@ -207,8 +213,8 @@ def run_started(job, spec) -> None:
         _write(Path(job) / RUN_FILE, {"started": time.time(), "studio_pid": os.getpid(),
                                       "run_id": str((spec or {}).get("cr_video_run_id") or "")})
         (Path(job) / CANCELLED).unlink(missing_ok=True)       # started again (Resume, Carry on): no longer cancelled
-        if (spec or {}).get("cr_carry_on_after_reset") is True:
-            _write(Path(job) / CARRY_ON, {"after_usage_reset": True, "at": time.time()})
+        if isinstance((spec or {}).get("cr_carry_on_after_reset"), bool):
+            _write(Path(job) / CARRY_ON, {"after_usage_reset": spec["cr_carry_on_after_reset"], "at": time.time()})
     except OSError:
         pass                                                   # a bookkeeping file never stops a video
 
@@ -474,8 +480,19 @@ def _key(stages, media) -> str:
     return hashlib.sha256(json.dumps(wanted).encode()).hexdigest()[:12] if wanted else ""
 
 
-def carry_on(job) -> bool:
-    return _read(Path(job) / CARRY_ON).get("after_usage_reset") is True
+def studio_default(home=None) -> bool:
+    """Studio carries usage-limit stops on by itself after Claude's reset unless the creator turned that off."""
+    return _read(Path(home or HOME) / SETTING).get("after_usage_reset") is not False
+
+
+def set_studio_default(home, on) -> None:
+    _write(Path(home or HOME) / SETTING, {"after_usage_reset": bool(on), "at": time.time()})
+
+
+def carry_on(job, home=None) -> bool:
+    """This video's own choice when it has one, else Studio's default (on)."""
+    own = _read(Path(job) / CARRY_ON).get("after_usage_reset")
+    return own if isinstance(own, bool) else studio_default(home)
 
 
 def auto_record(job) -> dict:
@@ -517,7 +534,7 @@ def diagnose(home, job, *, server_stages=None, allowance=None, message="", claud
            "claude_stages": stages, "media": media, "needs_approval": bool(needs) and not fixes,
            "fix_first": fixes, "do_first": advice, "key": _key(stages, media),
            "free_to_resume": not needs and not fixes,
-           "carry_on_after_reset": carry_on(job), "auto_resumes": auto_record(job)["count"], "auto_limit": AUTO_LIMIT}
+           "carry_on_after_reset": carry_on(job, home), "auto_resumes": auto_record(job)["count"], "auto_limit": AUTO_LIMIT}
     if reset:
         out.update(reset_at=reset["reset_at"], reset_label=reset.get("reset_label") or "",
                    reset_passed=bool(reset.get("reset_passed")))
@@ -624,7 +641,7 @@ def _tell(d, spent_claude, spent_money, usage) -> str:
     if usage and d.get("usage_line"):
         parts.append(d["usage_line"].split(". ", 1)[-1])        # "When your Claude limit resets (...), press Try..."
         if d.get("reset_label") and not d.get("reset_passed"):
-            parts.append("Studio carries it on by itself then, as you chose." if d.get("carry_on_after_reset") else
+            parts.append("Studio carries it on by itself then (keep Studio open)." if d.get("carry_on_after_reset") else
                          "You can carry it on where it stopped then, or now if you added usage.")
     parts.append("Everything else already made is reused. Nothing runs again unless you say yes.")
     return " ".join(parts)
@@ -775,11 +792,12 @@ def _auto_plan(job, *, home=None, server_stages=None, allowance=None, live="", n
     if not saved:
         return no("it isn't a saved video of this Studio")
     record = auto_record(job)
-    if record["count"] >= AUTO_LIMIT:
+    stop = last_stop(job, home, studio_pid=studio_pid)
+    # carrying on after Claude's usage reset has its own budget (once per reset), never the two crash resumes
+    if record["count"] >= AUTO_LIMIT and stop["category"] != "usage_limit":
         return no(f"Studio already carried it on by itself {AUTO_LIMIT} times")
     if now - float(record.get("last_try") or 0) < RETRY_BACKOFF:
         return no("Studio tried to carry it on a few minutes ago")
-    stop = last_stop(job, home, studio_pid=studio_pid)
     if stop["kind"] in ("unknown", "done", "interrupted_here"):
         return no("there's no record of a stop on this computer")
     run = _read(job / RUN_FILE)
@@ -818,24 +836,40 @@ def _auto_plan(job, *, home=None, server_stages=None, allowance=None, live="", n
                                                                                for s in others)
                   else "a Claude step failed, so trying it again needs your yes")
     if usage:
-        if not carry_on(job):
-            return no("Claude's usage limit stopped it, and carrying on after the reset wasn't chosen")
-        reset = next((s.get("reset_at") for s in usage if s.get("reset_at")), None)
-        if not reset:
-            return no("Claude didn't say when its usage resets")
-        if now < float(reset) + USAGE_MARGIN:
-            return no("Claude's usage hasn't reset yet")
-        if now - float(reset) > AUTO_WINDOW:
-            return no("Claude's usage reset more than a day ago")
+        if not carry_on(job, home):
+            return no("Claude's usage limit stopped it, and carrying on by itself after the reset is turned off")
         if any(s["fix_first"] for s in usage):
             return no(next(s["fix_first"] for s in usage if s["fix_first"]))
-        return {"safe": True, "why": "Claude's usage reset, as you chose",
+        due, key = usage_due(record, usage, stop, allowance, now)
+        if key in (record.get("usage_keys") or []):
+            return no("Studio already carried it on after this reset; it waits for Claude's next one")
+        if len(record.get("usage_keys") or []) >= USAGE_TRIES:
+            return no(f"Studio carried it on after Claude's limit {USAGE_TRIES} times; it waits for you now")
+        if now < due:
+            return no("Claude's usage hasn't reset yet")
+        if now - due > AUTO_WINDOW - USAGE_MARGIN:
+            return no("Claude's usage reset more than a day ago")
+        return {"safe": True, "why": "Claude's usage reset", "usage_key": key,
                 "approve": [s["stage_id"] for s in usage if s["status"] == "failed"]}
     if usage_stop:
         return no("Claude's usage limit stopped it")
     words = {"studio_closed": "Studio closed while it was being made", "crash": "a program it uses crashed",
              "out_of_memory": "the computer ran out of memory", "tool_error": "a video tool on this computer failed"}
     return {"safe": True, "why": words.get(stop["category"], "it stopped on this computer"), "approve": []}
+
+
+def usage_due(record, usage, stop, allowance, now) -> tuple:
+    """(when Studio may carry a usage-limit stop on, a key naming that reset). Claude's reported reset (the stopped
+    step's, else Claude Code's saved one) plus a margin; with none, 30 minutes after the stop and every 30 minutes
+    after each try, until it works (Claude refuses at the limit before any work, so a try that meets it again costs
+    nothing and records the new reset)."""
+    reset = next((s.get("reset_at") for s in usage if s.get("reset_at")), None) \
+        or (allowance or {}).get("reset_at")
+    if reset:
+        return float(reset) + USAGE_MARGIN, f"reset:{int(float(reset))}"
+    since = max(float(stop.get("at") or 0), float(record.get("last_usage_try") or 0)) or now
+    due = since + USAGE_RETRY
+    return due, f"slot:{int(due // USAGE_RETRY)}"
 
 
 def safe_to_resume(job, *, home=None, server_stages=None, allowance=None, live="", now=None, studio_pid=None):
@@ -845,9 +879,14 @@ def safe_to_resume(job, *, home=None, server_stages=None, allowance=None, live="
     return plan["safe"], plan["why"]
 
 
-def note_auto(job, why, *, ok=True, error="") -> int:
+def note_auto(job, why, *, ok=True, error="", usage_key="") -> int:
     record = auto_record(job)
-    if ok:
+    if ok and usage_key:                                       # a carry-on after Claude's reset: once per reset
+        record["usage_keys"] = (record.get("usage_keys") or []) + [usage_key]
+        record["last_usage_try"] = time.time()
+        record.setdefault("runs", []).append({"at": time.time(), "why": why})
+        record.pop("refused", None)
+    elif ok:
         record["count"] += 1
         record.setdefault("runs", []).append({"at": time.time(), "why": why})
         record.pop("refused", None)
@@ -1127,6 +1166,30 @@ def install(studio, activity, *, token, home=None, bridge=None, start_watcher=Tr
         finally:
             activity.lock.release()
 
+    @app.post("/cr-workspace/carry-on/<slug>")
+    def cr_carry_on_video(slug):
+        """Carrying this video on by itself after Claude's usage resets: on or off (it is on unless turned off)."""
+        try:
+            job = find(slug)
+        except Refused as error:
+            return jsonify(error=str(error)), 404
+        on = (request.get_json(silent=True) or {}).get("on") is True
+        _write(job / CARRY_ON, {"after_usage_reset": on, "at": time.time()})
+        return jsonify(carry_on_after_reset=on, recovery=look(job))
+
+    @app.get("/cr-workspace/carry-on")
+    def cr_carry_on_default():
+        return jsonify(after_usage_reset=studio_default(home))
+
+    @app.post("/cr-workspace/carry-on")
+    def cr_carry_on_set_default():
+        on = (request.get_json(silent=True) or {}).get("on") is True
+        set_studio_default(home, on)
+        keeper = getattr(studio, "_cr_queue", None)
+        if keeper is not None and hasattr(keeper, "set_auto"):
+            keeper.set_auto(on)
+        return jsonify(after_usage_reset=on)
+
     @app.post("/cr-workspace/resume-first")
     def cr_resume_first():
         data = request.get_json(silent=True) or {}
@@ -1215,13 +1278,20 @@ class Watcher:
 
     def tick(self, now=None):
         """One look: returns (slug, why) for the video it carried on, else None."""
+        now = time.time() if now is None else now
+        try:
+            keeper = getattr(self.studio, "_cr_queue", None)
+            if (keeper is not None and hasattr(keeper, "auto_release") and not self.activity.busy()
+                    and keeper.auto_release(now, studio_default(self.home))):
+                return "queue", "Claude's usage reset"         # the held videos went back in the queue
+        except Exception:                                      # noqa: BLE001
+            pass
         try:
             if (self.activity.busy() or getattr(self.studio, "_cr_restart_for_update", False)
                     or queue_on_hold(self.studio)):
                 return None                                    # the queue's holds start nothing unasked (cr_queue)
         except Exception:                                      # noqa: BLE001
             return None
-        now = time.time() if now is None else now
         jobs = sorted(stopped_jobs(self.studio), key=lambda pair: -_mtime(pair[0] / "cr-project.json"))
         for job, saved in jobs:
             # this computer's own records first; ChannelRecipe is asked only about a video that passes them
@@ -1255,7 +1325,7 @@ class Watcher:
             except Exception as error:                         # noqa: BLE001
                 note_auto(job, plan["why"], ok=False, error=error)
                 return None
-            note_auto(job, plan["why"])
+            note_auto(job, plan["why"], usage_key=plan.get("usage_key") or "")
             try:
                 import cr_claude_code
                 cr_claude_code.notify("Video carrying on", f"\"{job_title(job, saved) or job.name}\": {plan['why']}. "

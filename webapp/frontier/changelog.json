@@ -1,5 +1,15 @@
 [
   {
+    "build": 136,
+    "date": "2026-12-02",
+    "title": "Videos carry on by themselves after Claude's usage limit resets",
+    "items": [
+      "New: Videos carry on by themselves after Claude's limit resets. When your Claude plan's usage limit stops a video, Studio carries it on after the reset time Claude gives, reusing everything already made. Videos waiting in the queue carry on too. Keep Studio open.",
+      "Improved: No reset time? Studio tries every 30 minutes. If Claude doesn't say when it resets, Studio tries again every 30 minutes, and never twice for the same reset.",
+      "New: On by default, with an off switch. Turn it off for one video on its card, for the queue on the hold notice, or under If it stops when you create."
+    ]
+  },
+  {
     "build": 135,
     "date": "2026-12-01",
     "title": "Roblox and 3D Shorts: no more clipping, characters that move",

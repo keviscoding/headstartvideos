@@ -189,8 +189,9 @@ def _publish(studio, payload, original, *, project_id=None, before_publish=None,
         if isinstance(payload.get("frame_check"), bool):
             # a coded style's frame check for this video (cr_animated2d): Create's switch, or make_videos frame_check
             spec["cr_frame_check"] = "on" if payload["frame_check"] else "off"
-        if payload.get("carry_on_after_reset") is True:
-            spec["cr_carry_on_after_reset"] = True     # the creator's up-front choice (cr_recover.CARRY_ON)
+        if isinstance(payload.get("carry_on_after_reset"), bool):
+            # this video's choice (cr_recover.CARRY_ON); with none, Studio's default (on since 136)
+            spec["cr_carry_on_after_reset"] = payload["carry_on_after_reset"]
         if backend == "manimgx":
             spec["manimgx_identity"] = payload.get("manimgx_identity")
         if isinstance(proof, dict):
