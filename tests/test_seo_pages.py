@@ -12,7 +12,8 @@ SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "cray
          "vidiq-alternative", "clipchamp-alternative", "faceless-youtube-video-generator",
          "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
          "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
-         "how-to-make-videos-like-chloe-vs-history")
+         "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
+         "how-to-make-a-documentary-with-ai")
 
 
 def _ld(page: str) -> list:
@@ -85,7 +86,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
     text = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
     for slug in ("faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
                  "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
-                 "how-to-make-videos-like-chloe-vs-history"):
+                 "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
+                 "how-to-make-a-documentary-with-ai"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -110,3 +112,25 @@ def test_owner_drafts_2026_12_01_ship_clean():
         assert len(re.search(r"<title>(.*?)</title>", page).group(1)) <= 60, slug
         assert page.count("<h1") == 1 and "Last checked: 1 Dec 2026" in page, slug
         assert "Disclosure: we make ChannelRecipe Studio" in page, slug
+
+
+def test_owner_drafts_2026_12_02_ship_clean():
+    """What If videos with Claude + documentaries with AI: clean claims, own canonical, in the sitemap with a lastmod,
+    linked from the footer and from the pages the drafts named."""
+    client = TestClient(server.app)
+    sitemap = client.get("/sitemap.xml").text
+    for slug in ("how-to-make-what-if-videos-with-claude", "how-to-make-a-documentary-with-ai"):
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "2.1B", "noindex", "RPM", "free trial", "<iframe"):
+            assert bad not in page or (bad == "free trial" and "There is no free trial" in page), (slug, bad)
+        assert len(re.search(r"<title>(.*?)</title>", page).group(1)) <= 60, slug
+        assert f'<link rel="canonical" href="https://channelrecipe.com/{slug}">' in page, slug
+        assert page.count("<h1") == 1 and "Last checked: 2 Dec 2026" in page, slug
+        assert "Disclosure: we make ChannelRecipe Studio" in page, slug
+        assert page.count('href="/app#local-studio"') >= 3, slug
+        assert "$49" in page and "$79" in page and "$119" in page, slug
+        assert f"<loc>https://channelrecipe.com/{slug}</loc><lastmod>2026-12-02</lastmod>" in sitemap, slug
+        assert f'href="/{slug}"' in client.get("/").text, slug
+    for src in ("/stick-figure-ai-video-generator", "/clone-youtube-channel-style"):
+        assert 'href="/how-to-make-what-if-videos-with-claude"' in client.get(src).text, src
+    assert 'href="/how-to-make-a-documentary-with-ai"' in client.get("/3d-harness").text
