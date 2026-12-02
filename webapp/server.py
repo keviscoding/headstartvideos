@@ -2332,7 +2332,9 @@ SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "
              "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
              "how-to-make-videos-like-zack-d-films",
              # Guides (2026-12-01), the owner's drafts: faceless Shorts with AI, and the cartoon history format.
-             "how-to-make-faceless-youtube-shorts", "how-to-make-videos-like-chloe-vs-history")
+             "how-to-make-faceless-youtube-shorts", "how-to-make-videos-like-chloe-vs-history",
+             # Guides (2026-12-02), the owner's drafts: What If videos with Claude, and documentaries with AI.
+             "how-to-make-what-if-videos-with-claude", "how-to-make-a-documentary-with-ai")
 
 
 def _seo_page(slug: str):
@@ -2582,11 +2584,15 @@ async def llms_txt():
 # The public pages search engines should list.
 SITEMAP_PAGES = ("/", "/app", "/course", "/money-niche", "/3d-harness", *(f"/{s}" for s in SEO_PAGES),
                  "/privacy", "/terms")
+# When a page was published or last changed (only where we know it): search engines read it to re-crawl.
+SITEMAP_LASTMOD = {"/how-to-make-what-if-videos-with-claude": "2026-12-02", "/how-to-make-a-documentary-with-ai": "2026-12-02"}
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
 async def sitemap_xml():
-    urls = "".join(f"<url><loc>https://channelrecipe.com{p}</loc></url>" for p in SITEMAP_PAGES)
+    urls = "".join(f"<url><loc>https://channelrecipe.com{p}</loc>"
+                   + (f"<lastmod>{SITEMAP_LASTMOD[p]}</lastmod>" if p in SITEMAP_LASTMOD else "") + "</url>"
+                   for p in SITEMAP_PAGES)
     body = ('<?xml version="1.0" encoding="UTF-8"?>'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
     return Response(body, media_type="application/xml", headers={"Cache-Control": web_assets.PAGE})
