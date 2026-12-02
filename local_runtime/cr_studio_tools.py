@@ -1066,8 +1066,9 @@ def tool_make_videos(args):
     payload = apply_character(video_payload(row, titles, minutes, features, options, language), words, picture)
     if args.get("new_attempt") is True:
         payload["new_attempt"] = True                    # the creator insisted on a brand-new video
-    if options.get("carry_on_after_usage_reset") is True:
-        payload["carry_on_after_reset"] = True           # their up-front choice: on by itself after Claude's reset
+    if isinstance(options.get("carry_on_after_usage_reset"), bool):
+        # on by default (Studio's setting, 136); false only when the creator turns it off for these videos
+        payload["carry_on_after_reset"] = options["carry_on_after_usage_reset"]
     record = _read(STATE / "jobs.json")
     if where == "studio_cloud":
         call("POST", "/cr-cloud/start", payload, timeout=60)
@@ -2165,9 +2166,10 @@ _OPTIONS = {"type": "object", "description": (
     "character_picture: the path of a picture of the character on this computer (PNG, JPG or WebP); it replaces the "
     "style's character picture. To change how a style's character looks, use these rather than extra_instructions: "
     "they replace the style's picture of its old character, which otherwise goes with every image, so the new "
-    "character looks the same in every picture. carry_on_after_usage_reset (default false, only when the creator "
-    "chooses it): if Claude's usage limit stops a video, Studio carries it on by itself after the reset Claude "
-    "reported, trying that step once more on their Claude plan.")}
+    "character looks the same in every picture. carry_on_after_usage_reset (on by default; false "
+    "only when the creator turns it off): if Claude's usage limit stops a video, Studio carries it on by itself after "
+    "the reset Claude reported (every 30 minutes when it gave none), trying that step once more on their Claude plan, "
+    "while Studio stays open.")}
 _WHERE = {"type": "string", "enum": ["this_computer", "studio_cloud"],
           "description": "this_computer (free machine, one video at a time: more wait in Studio's queue and start by "
                          "themselves) or studio_cloud (a machine on the creator's own Modal account renders it, billed "

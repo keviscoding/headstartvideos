@@ -313,22 +313,56 @@ def test_a_local_crash_carries_on(tmp_path, category):
     assert recover.safe_to_resume(job, home=tmp_path, server_stages=[stage(S1)])[0]
 
 
-def test_a_usage_limit_stop_carries_on_only_by_the_creators_choice_after_the_reset(tmp_path):
+def test_a_usage_limit_stop_carries_on_by_itself_after_the_reset_unless_turned_off(tmp_path):
+    """136 (the owner, 2026-12-02: a Pro plan's limit stopped every video and they waited for a person): on by
+    default; the video's own switch or Studio's setting turns it off."""
     job = make_job(tmp_path)
     ended_run(job, category="usage_limit", provider="claude")
     stages = [stage(S1), stage(S2, "failed", "usage_limit")]
     past = {"reset_at": time.time() - recover.USAGE_MARGIN - 5, "reset_label": "earlier"}
     ahead = {"reset_at": time.time() + 600, "reset_label": "later"}
-    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=past)[0], "default OFF"
-    (job / recover.CARRY_ON).write_text(json.dumps({"after_usage_reset": True}))
-    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=ahead)[0]
-    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance={})[0], "reset unknown"
     plan = recover._auto_plan(job, home=tmp_path, server_stages=stages, allowance=past)
-    assert plan["safe"] and plan["approve"] == [S2]
+    assert plan["safe"] and plan["approve"] == [S2], "default ON"
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=ahead)[0]
+    (job / recover.CARRY_ON).write_text(json.dumps({"after_usage_reset": False}))
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=past)[0], "video off"
+    (job / recover.CARRY_ON).unlink()
+    recover.set_studio_default(tmp_path, False)
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=past)[0], "Studio off"
+    (job / recover.CARRY_ON).write_text(json.dumps({"after_usage_reset": True}))
+    assert recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=past)[0], "video's own yes"
     # one more Claude failure of another kind still waits for the creator
     assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages + [stage("cc_" + "c" * 64, "failed",
                                                                                          "timeout")],
                                       allowance=past)[0]
+
+
+def test_a_usage_limit_stop_carries_on_once_per_reset_and_every_half_hour_without_one(tmp_path):
+    job = make_job(tmp_path)
+    ended_run(job, category="usage_limit", provider="claude", ago=60)
+    stages = [stage(S1, "failed", "usage_limit")]
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance={})[0], "too soon"
+    ended_run(job, category="usage_limit", provider="claude", ago=recover.USAGE_RETRY + 5)
+    plan = recover._auto_plan(job, home=tmp_path, server_stages=stages, allowance={})
+    assert plan["safe"] and plan["usage_key"].startswith("slot:")
+    recover.note_auto(job, plan["why"], usage_key=plan["usage_key"])
+    record = recover.auto_record(job)
+    assert record["count"] == 0, "never spends the two crash resumes"
+    record["last_try"] = 0
+    (job / recover.AUTO_FILE).write_text(json.dumps(record))
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance={})[0], "next slot later"
+    past = {"reset_at": time.time() - recover.USAGE_MARGIN - 5, "reset_label": "earlier"}
+    plan = recover._auto_plan(job, home=tmp_path, server_stages=stages, allowance=past)
+    assert plan["safe"] and plan["usage_key"].startswith("reset:")
+    recover.note_auto(job, plan["why"], usage_key=plan["usage_key"])
+    record = recover.auto_record(job); record["last_try"] = 0
+    (job / recover.AUTO_FILE).write_text(json.dumps(record))
+    said = recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=past)
+    assert not said[0] and "next one" in said[1], "the same reset never twice: it waits for Claude's next"
+    record["usage_keys"] = [f"slot:{i}" for i in range(recover.USAGE_TRIES)]
+    (job / recover.AUTO_FILE).write_text(json.dumps(record))
+    later = {"reset_at": time.time() - recover.USAGE_MARGIN - 1, "reset_label": "later"}
+    assert not recover.safe_to_resume(job, home=tmp_path, server_stages=stages, allowance=later)[0], "capped"
 
 
 def test_run_markers_tell_a_closed_studio_from_a_stop_here(tmp_path):
@@ -531,7 +565,7 @@ def test_a_usage_limit_stop_can_wait_for_the_reset_by_the_creators_choice(studio
     early = post(env, env.job.name, {"acknowledge_costs": True, "key": key})
     assert early.status_code == 409 and "4 PM" in early.get_json()["error"] and env.bridge.calls == []
     unseen = post(env, env.job.name, {"acknowledge_costs": True, "when": "after_reset"})
-    assert unseen.status_code == 409 and not recover.carry_on(env.job), "waiting for the reset needs the key too"
+    assert unseen.status_code == 409 and not (env.job / recover.CARRY_ON).exists(), "waiting needs the key too"
     later = post(env, env.job.name, {"acknowledge_costs": True, "when": "after_reset", "key": key}).get_json()
     assert later["scheduled"] and recover.carry_on(env.job) and env.bridge.calls == [] and env.submitted == []
     now = post(env, env.job.name, {"acknowledge_costs": True, "added_usage": True, "key": key})
@@ -564,15 +598,16 @@ def test_the_watcher_never_approves_a_failed_step_and_stops_after_two(studio_env
     assert env.watcher.tick() is None and env.submitted == []
 
 
-def test_the_watcher_approves_a_usage_limit_refusal_only_by_choice_after_the_reset(studio_env, monkeypatch):
+def test_the_watcher_approves_a_usage_limit_refusal_after_the_reset_unless_turned_off(studio_env, monkeypatch):
     env = studio_env
     ended_run(env.job, category="usage_limit", provider="claude")
     env.bridge.stages[:] = [stage(S1, "failed", "usage_limit"), stage(S2)]
     past = {"reset_at": time.time() - recover.USAGE_MARGIN - 5, "reset_label": "earlier"}
     monkeypatch.setattr(cr_claude, "status", lambda *a, **k: {"ready": True, "allowance": past})
-    assert env.watcher.tick() is None and env.bridge.calls == [], "not chosen"
-    (env.job / recover.CARRY_ON).write_text(json.dumps({"after_usage_reset": True}))
-    assert env.watcher.tick() == (env.job.name, "Claude's usage reset, as you chose")
+    (env.job / recover.CARRY_ON).write_text(json.dumps({"after_usage_reset": False}))
+    assert env.watcher.tick() is None and env.bridge.calls == [], "turned off"
+    (env.job / recover.CARRY_ON).unlink()
+    assert env.watcher.tick() == (env.job.name, "Claude's usage reset")
     assert [c[1]["stage_id"] for c in env.bridge.calls] == [S1] and env.submitted == [PROJECT]
 
 
@@ -743,3 +778,21 @@ def test_a_3d_video_stopped_in_its_review_can_finish_with_the_review_so_far(stud
     assert post(env, env.job.name, {"only_if_free": True}).status_code == 200
     assert env.submitted == [PROJECT] and env.bridge.calls == [], "resumed, and no stopped step was approved"
     assert finish(False).status_code == 200 and not cr_threed_resume.finishing(env.job)
+
+
+def test_the_watcher_releases_a_usage_limit_queue_hold_first(studio_env):
+    """136: the queue's usage-limit hold carries on by itself at the reset (cr_queue.Keeper.auto_release)."""
+    env = studio_env
+    calls = []
+
+    class Keeper:
+        def auto_release(self, now, on):
+            calls.append(on)
+            return 2
+
+        def status(self):
+            return {"held": [], "reason": ""}
+    env.studio._cr_queue = Keeper()
+    assert env.watcher.tick() == ("queue", "Claude's usage reset") and calls == [True]
+    recover.set_studio_default(env.home, False)
+    assert env.watcher.tick() == ("queue", "Claude's usage reset") and calls == [True, False], "the setting goes along"

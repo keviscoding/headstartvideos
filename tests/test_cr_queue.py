@@ -111,7 +111,8 @@ def test_remove_drops_the_held_shorts(tmp_path):
     keeper.hold_ranking("Claude's usage limit is reached until 4 am.")
     assert keeper.drop() == 1
     assert keeper.status() == {"held": [], "reason": "", "code": "", "scope": "", "credits": False, "checking": False,
-                               "waiting": 0, "max_ranking_batch": 15}
+                               "waiting": 0, "max_ranking_batch": 15,
+                               "auto": {"at": "", "on": True, "usage_hold": False}}
     assert studio.JOBS == {}
     restored = cr_queue.Keeper(fake_studio()[0], tmp_path)
     restored.restore()
@@ -220,3 +221,53 @@ def test_the_engines_clear_queue_and_a_cancel_save_the_list(tmp_path):
         return {"cleared": 2}
     assert studio.app.test_client().post("/api/queue/clear").status_code == 200
     assert json.loads((tmp_path / "output" / ".cr-queue.json").read_text())["waiting"] == []
+
+
+# ── 136: a usage-limit hold carries on by itself after Claude's reset (the owner, 2026-12-02) ─────────────────────
+
+def test_a_usage_limit_hold_carries_on_by_itself_after_the_reset_once(tmp_path):
+    import time
+    studio, dispatched = fake_studio([spec("Long video", ranking=False), spec("Second", ranking=False)])
+    keeper = cr_queue.Keeper(studio, tmp_path)
+    keeper.hold(cr_queue.plain_reason("usage_limit"), "usage_limit", "all")
+    assert "by itself" in keeper.status()["reason"]
+    reset = time.time() + 3600
+    (tmp_path / ".cr-claude-allowance.json").write_text(json.dumps({"reset_at": reset, "reset_label": "4 PM",
+                                                                     "account": "a"}))
+    auto = keeper.status()["auto"]
+    assert auto == {"on": True, "at": "4 PM", "usage_hold": True}
+    assert keeper.auto_release(now=reset) == 0 and len(keeper.held) == 2, "waits for the margin after the reset"
+    assert keeper.auto_release(now=reset + cr_queue.USAGE_MARGIN + 1) == 2 and not keeper.held
+    assert [s["title"] for s in studio.QUEUE] == ["Long video", "Second"] and dispatched
+    # Claude still refuses: the next stop holds them again, and the same reset never releases them twice
+    keeper.hold(cr_queue.plain_reason("usage_limit"), "usage_limit", "all")
+    assert keeper.auto_release(now=reset + 2 * cr_queue.USAGE_MARGIN) == 0 and len(keeper.held) == 2
+    assert keeper.status()["auto"]["at"] == ""
+
+
+def test_a_usage_limit_hold_without_a_reset_tries_every_half_hour_and_can_be_turned_off(tmp_path):
+    import time
+    studio, _ = fake_studio([spec("Long video", ranking=False)])
+    keeper = cr_queue.Keeper(studio, tmp_path)
+    keeper.hold(cr_queue.plain_reason("usage_limit"), "usage_limit", "all")
+    start = keeper.held_at
+    assert keeper.auto_release(now=start + 60) == 0
+    keeper.set_auto(False)
+    assert keeper.auto_release(now=start + cr_queue.USAGE_RETRY + 1) == 0 and keeper.status()["auto"]["on"] is False
+    keeper.set_auto(True)
+    assert keeper.auto_release(now=start + cr_queue.USAGE_RETRY + 1, on=False) == 0, "Studio's setting off"
+    assert keeper.auto_release(now=start + cr_queue.USAGE_RETRY + 1) == 1 and not keeper.held
+    # other holds (a balance, the disk) never carry on by themselves
+    keeper.hold("Your Kie.ai balance ran out.", "balance", "all")
+    studio.QUEUE.append(spec("Third", ranking=False)); keeper.hold("Your Kie.ai balance ran out.", "balance", "all")
+    assert keeper.auto_release(now=time.time() + 10 * cr_queue.USAGE_RETRY) == 0
+
+
+def test_the_auto_hold_survives_a_closed_studio(tmp_path):
+    studio, _ = fake_studio([spec("Long video", ranking=False)])
+    keeper = cr_queue.Keeper(studio, tmp_path)
+    keeper.hold(cr_queue.plain_reason("usage_limit"), "usage_limit", "all")
+    keeper.auto_keys = ["reset:1"]; keeper.save()
+    again = cr_queue.Keeper(fake_studio()[0], tmp_path)
+    again.restore()
+    assert again.code == "usage_limit" and again.auto_keys == ["reset:1"] and again.held_at

@@ -803,7 +803,18 @@
     if (rec.usage_line && !/press Try again and carry on/.test($('crw-progress-note').textContent)) box.append(el('p', 'crw-field-help crw-recovery-usage', rec.usage_line.replace(/^[^.]*\.\s*/, '')));
     for (const f of [...new Set([...(rec.fix_first || []), ...(rec.do_first || [])])]) box.append(el('p', 'crw-field-help crw-recovery-fix', f));
     if (rec.auto?.safe) box.append(el('p', 'crw-field-help', `Studio carries this on by itself in a minute or so (${rec.auto.why}). Everything already made is reused.`));
-    if (rec.carry_on_after_reset && rec.reset_label && !rec.reset_passed) box.append(el('p', 'crw-field-help', `Studio carries it on by itself after ${rec.reset_label}, as you chose.`));
+    if ((rec.claude_stages || []).some(s => s.error_code === 'usage_limit')) {
+      // 136: on by default; one switch per video (keep Studio open: it carries on only while running)
+      const row = el('p', 'crw-field-help crw-carry-on-note'), sw = el('button', 'crw-text-button'); sw.type = 'button';
+      const said = rec.carry_on_after_reset
+        ? `Studio carries it on by itself ${rec.reset_label && !rec.reset_passed ? `after ${rec.reset_label}` : 'once Claude’s usage resets'}. Keep Studio open. `
+        : 'Studio waits for you to carry it on. ';
+      sw.textContent = rec.carry_on_after_reset ? 'Don’t carry on by itself' : 'Carry on by itself after the reset';
+      sw.addEventListener('click', async () => {sw.disabled = true;
+        try {const r = await api(`/cr-workspace/carry-on/${encoded(state.openJob)}`, {method: 'POST', body: {on: !rec.carry_on_after_reset}}); toast(r.carry_on_after_reset ? 'It carries on by itself after the reset.' : 'It waits for you.'); box.remove(); if (r.recovery) recoveryChoices(r.recovery);}
+        catch (e) {toast(e.message); sw.disabled = false;}});
+      row.append(document.createTextNode(said), sw); box.append(row);
+    }
     if (rec.needs_approval) {
       if (plain) plain.hidden = true;             // a plain Resume would stop at the same step again
       if (/Resume saved project/.test($('crw-progress-note').textContent)) text('crw-progress-note', 'Its saved work is kept. Below: what stopped it, and how to carry it on.');
@@ -1204,6 +1215,14 @@
         try {const r = await api('/cr-queue/drop', {method: 'POST'}); drawHeld(r); toast(r.removed ? 'Removed from the queue.' : 'Nothing was on hold.');}
         catch (e) {toast(e.message); busy(false);} finally {state.heldBusy = false;}});
       actions.append(...buttons); box.append(actions);
+      if (q.auto?.usage_hold) {   // 136: a usage-limit hold carries on by itself after Claude's reset
+        const row = el('p', 'crw-field-help crw-carry-on-note'), sw = el('button', 'crw-text-button'); sw.type = 'button';
+        row.append(document.createTextNode(q.auto.on ? `Carries on by itself at ${q.auto.at || 'the reset'}. Keep Studio open. ` : 'Waits for you to press Carry on. '));
+        sw.textContent = q.auto.on ? 'Turn off' : 'Carry on by itself';
+        sw.addEventListener('click', async () => {sw.disabled = true;
+          try {const r = await api('/cr-queue/auto', {method: 'POST', body: {on: !q.auto.on}}); drawHeld(r);} catch (e) {toast(e.message); sw.disabled = false;}});
+        row.append(sw); box.append(row);
+      }
     }
   }
   async function refreshActivity(initial = false) {
@@ -1417,7 +1436,7 @@
     try {
       // /api/run performs the authoritative option, account and renderer checks
       // before creating work; a second preflight would repeat those requests.
-      const result=await api('/api/run',{method:'POST',body:p});$('crw-rank-reference').value='';$('crw-carry-on').checked=false;save();showPage('projects');   // a Short to remake and carrying on by itself go with that video only
+      const result=await api('/api/run',{method:'POST',body:p});$('crw-rank-reference').value='';$('crw-carry-on').checked=true;save();showPage('projects');   // a Short to remake and carrying on by itself go with that video only
       const first=(result.queued||[])[0], n=(result.queued||[]).length, many=n>1?`These ${n} videos`:'It';
       const said=first?.held?`Added to the queue, on hold with the others: ${first.held}`
         :first&&first.ahead>0?`Added to the queue. ${many} ${n>1?'start':'starts'} by ${n>1?'themselves':'itself'} when the ${first.ahead===1?'video':`${first.ahead} videos`} before ${n>1?'them':'it'} ${first.ahead===1?'finishes':'finish'}. You don't need to stay.`
