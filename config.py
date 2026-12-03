@@ -296,6 +296,13 @@ AFFILIATE_COMMISSION_MONTHS = max(0, int(os.getenv("AFFILIATE_COMMISSION_MONTHS"
 POSTHOG_HOST = (os.getenv("POSTHOG_HOST", "https://us.i.posthog.com") or "").strip()
 SENTRY_DSN = (os.getenv("SENTRY_DSN", "") or "").strip()
 
+# Headstart Channels coaching funnel — application link + MailerLite capture
+# APPLICATION_URL: Typeform/Calendly link for "Apply" / "Book a call" CTAs
+APPLICATION_URL = (os.getenv("APPLICATION_URL", "") or "").strip()
+# MailerLite (new) API key and Group ID for /webinar-replay email gate
+MAILERLITE_API_KEY = (os.getenv("MAILERLITE_API_KEY", "") or "").strip()
+MAILERLITE_GROUP_ID = (os.getenv("MAILERLITE_GROUP_ID", "") or "").strip()
+
 # Object storage (DigitalOcean Spaces / S3). If unset, files stay on local disk.
 # Strip whitespace carefully — DO/Fly env paste often leaves a trailing \n.
 def _env_clean(name: str) -> str:
