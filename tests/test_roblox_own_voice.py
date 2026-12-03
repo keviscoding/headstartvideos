@@ -152,7 +152,7 @@ def test_main_needs_no_voice_account_with_a_recording_and_plans_on_it():
     assert main.index("own_reset()") < main.index("if OWN_VOICE:") < main.index("raise SystemExit(VOICE_MISSING)")
     assert "elif not (OUT / \"voice.json\").exists()" in main, "the voice-account check is only for the AI voice"
     assert "plan = fit_to_recording(plan, own_heard()[\"words\"])" in source
-    assert source.count("own_block()") >= 2 and source.count('.replace("{words}", str(target_words()))') == 2
+    assert source.count("own_block()") >= 2 and source.count('.replace("{words}", str(target_words()))') == 3
 
 
 def test_the_same_recording_in_another_language_is_heard_and_planned_again(tmp_path, align):

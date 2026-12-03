@@ -332,7 +332,7 @@ def test_the_roblox_pipeline_times_and_captions_hindi_words():
     source = (PRIVATE / "roblox" / "make_roblox.py").read_text(encoding="utf-8")
     assert 'CAPTION_FONT = os.environ.get("CR_CAPTION_FONT", "").strip() or "Arial"' in source
     assert 'f"Style: W,{CAPTION_FONT},92,' in source and "font_dir = CAPTION_FONT_DIR or" in source
-    assert "।॥](?!\\d)" in source and source.count("+ LANG_RULE)") == 2
+    assert "।॥](?!\\d)" in source and source.count("+ LANG_RULE)") == 3
 
 
 def test_a_writers_hindi_lead_in_is_never_read_aloud(monkeypatch):
