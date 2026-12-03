@@ -1,5 +1,16 @@
 [
   {
+    "build": 137,
+    "date": "2026-12-03",
+    "title": "Roblox Story Shorts: every shot built by Claude",
+    "items": [
+      "New: Every shot is built from scratch. Claude plans the whole Short, then builds each place, prop and character for your story instead of picking from a fixed list.",
+      "Improved: Every shot is checked before it is published. Studio renders each shot, looks for characters passing through things, hidden faces and covered text, fixes what it can by itself and has Claude fix the rest.",
+      "Improved: Classic straight Roblox arms, bigger faces, fuller pictures and real sound effects for what you see.",
+      "Improved: A Short takes about 30 minutes and uses more of your Claude plan than before. If it reaches your plan's limit, it carries on by itself after the reset."
+    ]
+  },
+  {
     "build": 136,
     "date": "2026-12-02",
     "title": "Videos carry on by themselves after Claude's usage limit resets",
