@@ -25,5 +25,7 @@
 - [How to make videos like Chloe vs History](https://channelrecipe.com/how-to-make-videos-like-chloe-vs-history): cartoon history videos with the Cartoon History recipe or a cloned illustrated look (not affiliated with Chloe vs History)
 - [How to make What If videos with Claude](https://channelrecipe.com/how-to-make-what-if-videos-with-claude): Claude writes the premise, Studio makes a 3D Short, a stick figure video or a cloned What If style on your computer
 - [How to make a documentary with AI](https://channelrecipe.com/how-to-make-a-documentary-with-ai): pick a documentary recipe, type a title or paste a script, Studio voices, animates and edits it
+- [Long-form AI video generator](https://channelrecipe.com/long-form-ai-video-generator): pick a long-video recipe, type a title, Studio researches, voices, animates and edits the whole video on your computer
+- [How to make horror story videos with AI](https://channelrecipe.com/how-to-make-horror-stories-with-ai): pick 3D Dark Stories, type a topic, Studio writes, voices and cuts a 15 to 60 second vertical Short
 - [Money niches](https://channelrecipe.com/money-niche): faceless niches by earning potential
 - [Course](https://channelrecipe.com/course): how to start a faceless channel

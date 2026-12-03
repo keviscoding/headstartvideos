@@ -296,3 +296,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
     padding: 15px 18px; border-radius: 14px; box-shadow: 0 12px 36px rgba(109,90,224,.5); }
   body.has-sticky { padding-bottom: 84px; }
 }
+
+/* Guides: a command on its own line, two-column tables that fit a phone, and the pricing and closing calls to action. */
+.prose code.cmd { display: block; margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: var(--night-3); color: #F5F3EC;
+  font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prose code.cmd + br { display: none; }
+.compare.two table { min-width: 0; }
+.compare.two tbody th { width: 34%; }
+@media (max-width: 640px) { .compare.two th, .compare.two td { padding: 14px; } }
+.plans-note + .hero-ctas { margin-top: 24px; }
+.final-cta .section-sub { color: var(--on-night-2); }
