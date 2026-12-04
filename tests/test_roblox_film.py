@@ -190,8 +190,29 @@ def test_the_check_tool_answers_the_protocol_and_refuses_odd_names(film, tmp_pat
            {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "check", "arguments": {"shots": ["../x", "nope"]}}},
            {"jsonrpc": "2.0", "id": 4, "method": "other"}]
-    r = subprocess.run([sys.executable, str(FILM / "film.py"), "serve", str(tmp_path), "1"], input="\n".join(map(json.dumps, ask)) + "\n",
+    r = subprocess.run([sys.executable, str(FILM / "film.py"), "serve", str(tmp_path), "1", "5"], input="\n".join(map(json.dumps, ask)) + "\n",
                        capture_output=True, text=True, timeout=60)
     got = {a["id"]: a for a in map(json.loads, r.stdout.splitlines())}
     assert got[1]["result"]["protocolVersion"] == "2025-06-18" and [t["name"] for t in got[2]["result"]["tools"]] == ["check"]
     assert "No such shots" in got[3]["result"]["content"][0]["text"] and got[4]["error"]
+
+
+def test_a_shot_two_parts_wrote_keeps_one_file(film, tmp_path):
+    (tmp_path / "src").mkdir()
+    for n in ("p1_a.js", "p5_s41.js", "p6_s41.js", "p6_b.js"):
+        (tmp_path / "src" / n).write_text("x")
+    film.one_owner(tmp_path, {"p1": ["a | 0 | 1"], "p5": ["s41 | 1 | 2"], "p6": ["s41 | 1 | 2", "b | 2 | 3"]})
+    assert film.parts(tmp_path) == ["p1_a.js", "p5_s41.js", "p6_b.js"]
+
+
+def test_the_check_tool_stops_at_its_budget(film, tmp_path):
+    """138: a part may not loop on checks (one part made 30 in 137): past its budget the tool answers without rendering"""
+    import json, subprocess, sys
+    ask = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}]
+    ask += [{"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call", "params": {"name": "check", "arguments": {"shots": ["nope"]}}} for i in range(3)]
+    r = subprocess.run([sys.executable, str(FILM / "film.py"), "serve", str(tmp_path), "1", "2"], input="\n".join(map(json.dumps, ask)) + "\n",
+                       capture_output=True, text=True, timeout=60)
+    got = {a["id"]: a["result"]["content"][0]["text"] for a in map(json.loads, r.stdout.splitlines()) if a.get("id", 0) >= 10}
+    assert "1 checks left" in got[10] and "last check" in got[11] and got[12].startswith("No checks left")
+    assert "No such shots" in got[10] and "No such shots" not in got[12]
+
