@@ -13,7 +13,8 @@ SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "cray
          "faceless-youtube-videos-with-claude", "clone-youtube-channel-style", "stick-figure-ai-video-generator",
          "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
          "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
-         "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai")
+         "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai",
+         "ai-explainer-video-generator", "ai-cartoon-video-generator")
 
 
 def _ld(page: str) -> list:
@@ -88,7 +89,7 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
                  "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
                  "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
                  "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator",
-                 "how-to-make-horror-stories-with-ai"):
+                 "how-to-make-horror-stories-with-ai", "ai-explainer-video-generator", "ai-cartoon-video-generator"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -97,7 +98,9 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
         assert len(shown) >= 5 and graph["HowTo"]["step"], slug
         assert page.count('href="/app#local-studio"') >= 6, slug
         # The owner's long-form description is published as he wrote it (165 characters).
-        limit = 165 if slug == "long-form-ai-video-generator" else 160
+        # The owner's descriptions are published as he wrote them (long-form 165, explainer 170, cartoon 177 characters).
+        limit = {"long-form-ai-video-generator": 165, "ai-explainer-video-generator": 170,
+                 "ai-cartoon-video-generator": 177}.get(slug, 160)
         assert len(re.search(r'<meta name="description" content="([^"]+)">', page).group(1)) <= limit, slug
     zack = client.get("/how-to-make-videos-like-zack-d-films").text
     assert "Not affiliated with or endorsed by Zack D Films" in zack
@@ -168,3 +171,31 @@ def test_owner_drafts_2026_12_03_ship_clean():
         assert '<a href="/long-form-ai-video-generator"><b>' in client.get(src).text, src
     for src in ("/how-to-make-faceless-youtube-shorts", "/how-to-make-videos-like-zack-d-films"):
         assert '<a href="/how-to-make-horror-stories-with-ai"><b>' in client.get(src).text, src
+
+
+def test_owner_drafts_2026_12_04_ship_clean():
+    """AI explainer + AI cartoon video generator: titles as the owner wrote them, own canonical, in the sitemap with a
+    lastmod, in llms.txt, linked from the homepage footer and from related guides."""
+    client = TestClient(server.app)
+    sitemap = client.get("/sitemap.xml").text
+    llms = client.get("/llms.txt").text
+    titles = {"ai-explainer-video-generator": "AI Explainer Video Generator for YouTube: Whole Explainers from a Title",
+              "ai-cartoon-video-generator": "AI Cartoon Video Generator for YouTube: Whole Cartoon Videos, One Consistent Look"}
+    for slug, title in titles.items():
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "noindex", "RPM", "free trial", "<iframe", "**", "```"):
+            assert bad not in page, (slug, bad)
+        assert f"<title>{title}</title>" in page, slug
+        assert f'<link rel="canonical" href="https://channelrecipe.com/{slug}">' in page, slug
+        assert page.count("<h1") == 1 and "Last checked: 4 Dec 2026" in page, slug
+        assert "Disclosure: we make ChannelRecipe Studio" in page, slug
+        assert page.count('href="/app#local-studio"') >= 3, slug
+        assert "$49" in page and "$79" in page and "$119" in page, slug
+        assert '<code class="cmd">/plugin install channelrecipe' in page, slug
+        assert f"<loc>https://channelrecipe.com/{slug}</loc><lastmod>2026-12-04</lastmod>" in sitemap, slug
+        assert f"https://channelrecipe.com/{slug}" in llms, slug
+        assert f'href="/{slug}"' in client.get("/").text, slug
+    for src in ("/stick-figure-ai-video-generator", "/how-to-make-videos-like-zack-d-films"):
+        assert '<a href="/ai-explainer-video-generator"><b>' in client.get(src).text, src
+    for src in ("/how-to-make-videos-like-chloe-vs-history", "/how-to-make-what-if-videos-with-claude"):
+        assert '<a href="/ai-cartoon-video-generator"><b>' in client.get(src).text, src
