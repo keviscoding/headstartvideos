@@ -14,7 +14,8 @@ SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "cray
          "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
          "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
          "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai",
-         "ai-explainer-video-generator", "ai-cartoon-video-generator")
+         "ai-explainer-video-generator", "ai-cartoon-video-generator", "ai-story-video-generator",
+         "how-to-make-mythology-videos-with-ai")
 
 
 def _ld(page: str) -> list:
@@ -89,7 +90,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
                  "how-to-make-videos-like-zack-d-films", "how-to-make-faceless-youtube-shorts",
                  "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
                  "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator",
-                 "how-to-make-horror-stories-with-ai", "ai-explainer-video-generator", "ai-cartoon-video-generator"):
+                 "how-to-make-horror-stories-with-ai", "ai-explainer-video-generator", "ai-cartoon-video-generator",
+                 "ai-story-video-generator", "how-to-make-mythology-videos-with-ai"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -100,7 +102,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
         # The owner's long-form description is published as he wrote it (165 characters).
         # The owner's descriptions are published as he wrote them (long-form 165, explainer 170, cartoon 177 characters).
         limit = {"long-form-ai-video-generator": 165, "ai-explainer-video-generator": 170,
-                 "ai-cartoon-video-generator": 177}.get(slug, 160)
+                 "ai-cartoon-video-generator": 177, "ai-story-video-generator": 203,
+                 "how-to-make-mythology-videos-with-ai": 183}.get(slug, 160)
         assert len(re.search(r'<meta name="description" content="([^"]+)">', page).group(1)) <= limit, slug
     zack = client.get("/how-to-make-videos-like-zack-d-films").text
     assert "Not affiliated with or endorsed by Zack D Films" in zack
@@ -199,3 +202,32 @@ def test_owner_drafts_2026_12_04_ship_clean():
         assert '<a href="/ai-explainer-video-generator"><b>' in client.get(src).text, src
     for src in ("/how-to-make-videos-like-chloe-vs-history", "/how-to-make-what-if-videos-with-claude"):
         assert '<a href="/ai-cartoon-video-generator"><b>' in client.get(src).text, src
+
+
+def test_owner_drafts_2026_12_05_ship_clean():
+    """AI story video generator + mythology videos with AI: titles as the owner wrote them, own canonical, HowTo steps from
+    the draft's step list, plan cards, in the sitemap with a lastmod, in llms.txt, linked from the homepage and related guides."""
+    client = TestClient(server.app)
+    sitemap = client.get("/sitemap.xml").text
+    llms = client.get("/llms.txt").text
+    home = client.get("/").text
+    titles = {"ai-story-video-generator": ("AI Story Video Generator for YouTube: Whole Story Videos in One Consistent Style", 5),
+              "how-to-make-mythology-videos-with-ai": ("How to Make Mythology Videos with AI (and Claude): Long Videos and Shorts", 6)}
+    for slug, (title, steps) in titles.items():
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "noindex", "RPM", "free trial", "<iframe", "**", "```"):
+            assert bad not in page, (slug, bad)
+        assert f"<title>{title}</title>" in page, slug
+        assert f'<link rel="canonical" href="https://channelrecipe.com/{slug}">' in page, slug
+        assert page.count("<h1") == 1 and "Last checked: 5 Dec 2026" in page, slug
+        graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
+        assert len(graph["HowTo"]["step"]) == steps, slug
+        assert page.count('class="plan') >= 3 and "$49" in page and "$79" in page and "$119" in page, slug
+        assert f"<loc>https://channelrecipe.com/{slug}</loc><lastmod>2026-12-05</lastmod>" in sitemap, slug
+        assert f"https://channelrecipe.com/{slug}" in llms, slug
+        assert f'href="/{slug}"' in home, slug
+    assert '<code class="cmd">/niche-agent mythology</code>' in client.get("/how-to-make-mythology-videos-with-ai").text
+    for src in ("/stick-figure-ai-video-generator", "/how-to-make-horror-stories-with-ai", "/ai-cartoon-video-generator"):
+        assert '<a href="/ai-story-video-generator"><b>' in client.get(src).text, src
+    for src in ("/how-to-make-a-documentary-with-ai", "/how-to-make-videos-like-chloe-vs-history", "/ai-cartoon-video-generator"):
+        assert '<a href="/how-to-make-mythology-videos-with-ai"><b>' in client.get(src).text, src

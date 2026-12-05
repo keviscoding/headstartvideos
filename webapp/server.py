@@ -2338,7 +2338,9 @@ SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "
              # Guides (2026-12-03), the owner's drafts: long videos from a title, and horror stories.
              "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai",
              # Guides (2026-12-04), the owner's drafts: explainer videos, and cartoon videos.
-             "ai-explainer-video-generator", "ai-cartoon-video-generator")
+             "ai-explainer-video-generator", "ai-cartoon-video-generator",
+             # Guides (2026-12-05), the owner's drafts: story videos, and mythology videos.
+             "ai-story-video-generator", "how-to-make-mythology-videos-with-ai")
 
 
 def _seo_page(slug: str):
@@ -2591,7 +2593,8 @@ SITEMAP_PAGES = ("/", "/app", "/course", "/money-niche", "/3d-harness", *(f"/{s}
 # When a page was published or last changed (only where we know it): search engines read it to re-crawl.
 SITEMAP_LASTMOD = {"/how-to-make-what-if-videos-with-claude": "2026-12-02", "/how-to-make-a-documentary-with-ai": "2026-12-02",
                    "/long-form-ai-video-generator": "2026-12-03", "/how-to-make-horror-stories-with-ai": "2026-12-03",
-                   "/ai-explainer-video-generator": "2026-12-04", "/ai-cartoon-video-generator": "2026-12-04"}
+                   "/ai-explainer-video-generator": "2026-12-04", "/ai-cartoon-video-generator": "2026-12-04",
+                   "/ai-story-video-generator": "2026-12-05", "/how-to-make-mythology-videos-with-ai": "2026-12-05"}
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
