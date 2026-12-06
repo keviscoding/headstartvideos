@@ -15,7 +15,7 @@ SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "cray
          "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
          "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai",
          "ai-explainer-video-generator", "ai-cartoon-video-generator", "ai-story-video-generator",
-         "how-to-make-mythology-videos-with-ai")
+         "how-to-make-mythology-videos-with-ai", "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation")
 
 
 def _ld(page: str) -> list:
@@ -91,7 +91,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
                  "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
                  "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator",
                  "how-to-make-horror-stories-with-ai", "ai-explainer-video-generator", "ai-cartoon-video-generator",
-                 "ai-story-video-generator", "how-to-make-mythology-videos-with-ai"):
+                 "ai-story-video-generator", "how-to-make-mythology-videos-with-ai",
+                 "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -231,3 +232,35 @@ def test_owner_drafts_2026_12_05_ship_clean():
         assert '<a href="/ai-story-video-generator"><b>' in client.get(src).text, src
     for src in ("/how-to-make-a-documentary-with-ai", "/how-to-make-videos-like-chloe-vs-history", "/ai-cartoon-video-generator"):
         assert '<a href="/how-to-make-mythology-videos-with-ai"><b>' in client.get(src).text, src
+
+
+def test_owner_drafts_2026_12_06_ship_clean():
+    """Start a faceless channel with AI + AI video automation: titles as the owner wrote them, own canonical, HowTo steps
+    (Step N headings / How it works), pricing tables as plan cards, in the sitemap with a lastmod, in llms.txt, linked
+    from the homepage and related guides, and none of the owner's banned claims."""
+    client = TestClient(server.app)
+    sitemap = client.get("/sitemap.xml").text
+    llms = client.get("/llms.txt").text
+    home = client.get("/").text
+    titles = {"how-to-start-a-faceless-youtube-channel-with-ai": ("How to Start a Faceless YouTube Channel With AI (2026)", 7),
+              "ai-video-automation": ("AI Video Automation for YouTube: Whole Videos From a Title", 3)}
+    for slug, (title, steps) in titles.items():
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "noindex", "RPM", "free trial", "2.1B", "<iframe", "**", "```",
+                    "&lt;strong&gt;"):
+            assert bad not in page, (slug, bad)
+        assert f"<title>{title}</title>" in page, slug
+        assert f'<link rel="canonical" href="https://channelrecipe.com/{slug}">' in page, slug
+        assert page.count("<h1") == 1 and "Last checked: 6 Dec 2026" in page, slug
+        graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
+        assert len(graph["HowTo"]["step"]) == steps, slug
+        assert all("<" not in s["text"] for s in graph["HowTo"]["step"]), slug
+        assert page.count('class="plan"') == 3 and "$49" in page and "$79" in page and "$119" in page, slug
+        assert 'class="final-cta"' in page and page.count('href="/app#local-studio"') >= 5, slug
+        assert f"<loc>https://channelrecipe.com/{slug}</loc><lastmod>2026-12-06</lastmod>" in sitemap, slug
+        assert f"https://channelrecipe.com/{slug}" in llms, slug
+        assert f'href="/{slug}"' in home, slug
+    for src in ("/faceless-youtube-video-generator", "/faceless-youtube-videos-with-claude", "/how-to-make-faceless-youtube-shorts"):
+        assert '<a href="/how-to-start-a-faceless-youtube-channel-with-ai"><b>' in client.get(src).text, src
+    for src in ("/faceless-youtube-videos-with-claude", "/long-form-ai-video-generator", "/clone-youtube-channel-style"):
+        assert '<a href="/ai-video-automation"><b>' in client.get(src).text, src

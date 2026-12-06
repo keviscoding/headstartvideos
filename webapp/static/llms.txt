@@ -31,5 +31,7 @@
 - [AI cartoon video generator](https://channelrecipe.com/ai-cartoon-video-generator): pick a cartoon recipe or clone a look, type a title, Studio makes the whole cartoon video in one consistent style
 - [AI story video generator](https://channelrecipe.com/ai-story-video-generator): type a title or paste a script, pick a story style, Studio writes, voices, animates and edits the whole story video in one look
 - [How to make mythology videos with AI](https://channelrecipe.com/how-to-make-mythology-videos-with-ai): pick one myth and a painted or cartoon style, Studio writes, voices, animates and edits the whole video
+- [How to start a faceless YouTube channel with AI](https://channelrecipe.com/how-to-start-a-faceless-youtube-channel-with-ai): pick a niche and one style, set up the channel, then Studio makes whole videos and Shorts from a title
+- [AI video automation](https://channelrecipe.com/ai-video-automation): type a title, Studio researches, writes, voices, animates and edits the whole video with your own Claude, in one app
 - [Money niches](https://channelrecipe.com/money-niche): faceless niches by earning potential
 - [Course](https://channelrecipe.com/course): how to start a faceless channel

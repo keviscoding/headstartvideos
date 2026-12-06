@@ -2340,7 +2340,9 @@ SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "
              # Guides (2026-12-04), the owner's drafts: explainer videos, and cartoon videos.
              "ai-explainer-video-generator", "ai-cartoon-video-generator",
              # Guides (2026-12-05), the owner's drafts: story videos, and mythology videos.
-             "ai-story-video-generator", "how-to-make-mythology-videos-with-ai")
+             "ai-story-video-generator", "how-to-make-mythology-videos-with-ai",
+             # Guides (2026-12-06), the owner's drafts: starting a faceless channel with AI, and AI video automation.
+             "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation")
 
 
 def _seo_page(slug: str):
@@ -2594,7 +2596,8 @@ SITEMAP_PAGES = ("/", "/app", "/course", "/money-niche", "/3d-harness", *(f"/{s}
 SITEMAP_LASTMOD = {"/how-to-make-what-if-videos-with-claude": "2026-12-02", "/how-to-make-a-documentary-with-ai": "2026-12-02",
                    "/long-form-ai-video-generator": "2026-12-03", "/how-to-make-horror-stories-with-ai": "2026-12-03",
                    "/ai-explainer-video-generator": "2026-12-04", "/ai-cartoon-video-generator": "2026-12-04",
-                   "/ai-story-video-generator": "2026-12-05", "/how-to-make-mythology-videos-with-ai": "2026-12-05"}
+                   "/ai-story-video-generator": "2026-12-05", "/how-to-make-mythology-videos-with-ai": "2026-12-05",
+                   "/how-to-start-a-faceless-youtube-channel-with-ai": "2026-12-06", "/ai-video-automation": "2026-12-06"}
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
