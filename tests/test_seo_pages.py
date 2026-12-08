@@ -15,7 +15,8 @@ SLUGS = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "cray
          "how-to-make-videos-like-chloe-vs-history", "how-to-make-what-if-videos-with-claude",
          "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator", "how-to-make-horror-stories-with-ai",
          "ai-explainer-video-generator", "ai-cartoon-video-generator", "ai-story-video-generator",
-         "how-to-make-mythology-videos-with-ai", "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation")
+         "how-to-make-mythology-videos-with-ai", "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation",
+         "how-to-make-10-minute-videos-with-ai", "how-to-make-biography-videos-with-ai")
 
 
 def _ld(page: str) -> list:
@@ -92,7 +93,8 @@ def test_guides_faq_markup_matches_the_page_and_they_sell():
                  "how-to-make-a-documentary-with-ai", "long-form-ai-video-generator",
                  "how-to-make-horror-stories-with-ai", "ai-explainer-video-generator", "ai-cartoon-video-generator",
                  "ai-story-video-generator", "how-to-make-mythology-videos-with-ai",
-                 "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation"):
+                 "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation",
+                 "how-to-make-10-minute-videos-with-ai", "how-to-make-biography-videos-with-ai"):
         page = client.get(f"/{slug}").text
         graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
         shown = [(text(q), text(a)) for q, a in
@@ -264,3 +266,37 @@ def test_owner_drafts_2026_12_06_ship_clean():
         assert '<a href="/how-to-start-a-faceless-youtube-channel-with-ai"><b>' in client.get(src).text, src
     for src in ("/faceless-youtube-videos-with-claude", "/long-form-ai-video-generator", "/clone-youtube-channel-style"):
         assert '<a href="/ai-video-automation"><b>' in client.get(src).text, src
+
+
+def test_owner_drafts_2026_12_08_ship_clean():
+    """10-minute videos with AI + biography videos with AI: titles as the owner wrote them, own canonical, HowTo from the
+    "### N." steps, pricing tables as plan cards, the "Get started" line as the final CTA, in the sitemap with a lastmod, in
+    llms.txt, linked from the homepage, from each other and from the pages his README named, and none of his banned claims."""
+    client = TestClient(server.app)
+    sitemap = client.get("/sitemap.xml").text
+    llms = client.get("/llms.txt").text
+    home = client.get("/").text
+    titles = {"how-to-make-10-minute-videos-with-ai": "How to Make 10 Minute Videos With AI (Step by Step)",
+              "how-to-make-biography-videos-with-ai": "How to Make Biography Videos With AI: Faceless, Step by Step"}
+    for slug, title in titles.items():
+        page = client.get(f"/{slug}").text
+        for bad in ("FOUNDER CONFIRM", "[VIDEO", "YouTube-safe", "noindex", "RPM", "free trial", "2.1B", "<iframe", "**", "```",
+                    "&lt;strong&gt;", "(draft"):
+            assert bad not in page, (slug, bad)
+        assert f"<title>{title}</title>" in page, slug
+        assert f'<link rel="canonical" href="https://channelrecipe.com/{slug}">' in page, slug
+        assert page.count("<h1") == 1 and "Last checked: 8 Dec 2026" in page, slug
+        assert "Claude Pro or Max" in page and "Kie.ai or Atlas Cloud" in page, slug
+        graph = {n["@type"]: n for b in _ld(page) for n in b.get("@graph", [])}
+        assert len(graph["HowTo"]["step"]) == 6, slug
+        assert all("<" not in s["text"] and not s["text"].endswith(":") for s in graph["HowTo"]["step"]), slug
+        assert page.count('class="plan"') == 3 and "$49" in page and "$79" in page and "$119" in page, slug
+        assert 'class="final-cta"' in page and page.count('href="/app#local-studio"') >= 5, slug
+        assert f"<loc>https://channelrecipe.com/{slug}</loc><lastmod>2026-12-08</lastmod>" in sitemap, slug
+        assert f"https://channelrecipe.com/{slug}" in llms, slug
+        assert f'href="/{slug}"' in home, slug
+    for src, dst in (("/long-form-ai-video-generator", "how-to-make-10-minute-videos-with-ai"),
+                     ("/how-to-make-biography-videos-with-ai", "how-to-make-10-minute-videos-with-ai"),
+                     ("/how-to-make-a-documentary-with-ai", "how-to-make-biography-videos-with-ai"),
+                     ("/how-to-make-10-minute-videos-with-ai", "how-to-make-biography-videos-with-ai")):
+        assert f'<a href="/{dst}"><b>' in client.get(src).text, (src, dst)
