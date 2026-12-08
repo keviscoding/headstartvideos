@@ -33,5 +33,7 @@
 - [How to make mythology videos with AI](https://channelrecipe.com/how-to-make-mythology-videos-with-ai): pick one myth and a painted or cartoon style, Studio writes, voices, animates and edits the whole video
 - [How to start a faceless YouTube channel with AI](https://channelrecipe.com/how-to-start-a-faceless-youtube-channel-with-ai): pick a niche and one style, set up the channel, then Studio makes whole videos and Shorts from a title
 - [AI video automation](https://channelrecipe.com/ai-video-automation): type a title, Studio researches, writes, voices, animates and edits the whole video with your own Claude, in one app
+- [How to make 10 minute videos with AI](https://channelrecipe.com/how-to-make-10-minute-videos-with-ai): pick one long-video recipe, type a title and ask for 10 minutes, Studio researches, writes, voices, animates and edits it all
+- [How to make biography videos with AI](https://channelrecipe.com/how-to-make-biography-videos-with-ai): pick one person and one style, type a title, Studio researches, writes, voices, animates and edits the whole biography video
 - [Money niches](https://channelrecipe.com/money-niche): faceless niches by earning potential
 - [Course](https://channelrecipe.com/course): how to start a faceless channel
