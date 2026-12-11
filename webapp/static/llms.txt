@@ -35,5 +35,7 @@
 - [AI video automation](https://channelrecipe.com/ai-video-automation): type a title, Studio researches, writes, voices, animates and edits the whole video with your own Claude, in one app
 - [How to make 10 minute videos with AI](https://channelrecipe.com/how-to-make-10-minute-videos-with-ai): pick one long-video recipe, type a title and ask for 10 minutes, Studio researches, writes, voices, animates and edits it all
 - [How to make biography videos with AI](https://channelrecipe.com/how-to-make-biography-videos-with-ai): pick one person and one style, type a title, Studio researches, writes, voices, animates and edits the whole biography video
+- [How to make YouTube Shorts with Claude](https://channelrecipe.com/how-to-make-youtube-shorts-with-claude): ask Claude for a Short, pick a Shorts recipe and a length, Studio voices, animates and cuts a finished 9:16 Short
+- [How to make paper animation with AI](https://channelrecipe.com/how-to-make-paper-animation-with-ai): pick Paper Economics or clone a paper-collage look, type a title, Studio makes the whole video
 - [Money niches](https://channelrecipe.com/money-niche): faceless niches by earning potential
 - [Course](https://channelrecipe.com/course): how to start a faceless channel

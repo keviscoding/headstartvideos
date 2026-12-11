@@ -2344,7 +2344,9 @@ SEO_PAGES = ("viblo-alternative", "everygen-alternative", "viblo-vs-everygen", "
              # Guides (2026-12-06), the owner's drafts: starting a faceless channel with AI, and AI video automation.
              "how-to-start-a-faceless-youtube-channel-with-ai", "ai-video-automation",
              # Guides (2026-12-08), the owner's drafts: 10-minute videos with AI, and biography videos with AI.
-             "how-to-make-10-minute-videos-with-ai", "how-to-make-biography-videos-with-ai")
+             "how-to-make-10-minute-videos-with-ai", "how-to-make-biography-videos-with-ai",
+             # Guides (2026-12-11), the owner's drafts: YouTube Shorts with Claude, and paper animation with AI.
+             "how-to-make-youtube-shorts-with-claude", "how-to-make-paper-animation-with-ai")
 
 
 def _seo_page(slug: str):
@@ -2600,7 +2602,8 @@ SITEMAP_LASTMOD = {"/how-to-make-what-if-videos-with-claude": "2026-12-02", "/ho
                    "/ai-explainer-video-generator": "2026-12-04", "/ai-cartoon-video-generator": "2026-12-04",
                    "/ai-story-video-generator": "2026-12-05", "/how-to-make-mythology-videos-with-ai": "2026-12-05",
                    "/how-to-start-a-faceless-youtube-channel-with-ai": "2026-12-06", "/ai-video-automation": "2026-12-06",
-                   "/how-to-make-10-minute-videos-with-ai": "2026-12-08", "/how-to-make-biography-videos-with-ai": "2026-12-08"}
+                   "/how-to-make-10-minute-videos-with-ai": "2026-12-08", "/how-to-make-biography-videos-with-ai": "2026-12-08",
+                   "/how-to-make-youtube-shorts-with-claude": "2026-12-11", "/how-to-make-paper-animation-with-ai": "2026-12-11"}
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
