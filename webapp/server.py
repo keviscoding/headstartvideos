@@ -2310,6 +2310,49 @@ async def privacy_page():
 async def terms_page():
     return web_assets.html_page(STATIC_DIR / "terms.html")
 
+# Headstart Channels coaching funnels — lightweight static pages that match the site's design.
+# Plain def: html_page stats and reads the file, and FastAPI runs that off the event loop.
+def _funnel_embed(name: str) -> str:
+    from webapp import video_config
+    return video_config.render(getattr(video_config, name))
+
+
+@app.get("/vsl", response_class=HTMLResponse)
+def vsl_page():
+    from html import escape
+    apply_url = getattr(config, "APPLICATION_URL", "")
+    return web_assets.html_page(STATIC_DIR / "vsl.html", fill={
+        "__VSL_EMBED__": _funnel_embed("VSL"),
+        "__APPLY_URL__": escape(apply_url, quote=True),
+    })
+
+
+@app.get("/webinar-replay", response_class=HTMLResponse)
+def webinar_replay_page():
+    from html import escape
+    apply_url = getattr(config, "APPLICATION_URL", "")
+    return web_assets.html_page(STATIC_DIR / "webinar-replay.html", fill={
+        "__WEBINAR_EMBED__": _funnel_embed("WEBINAR"),
+        "__APPLY_URL__": escape(apply_url, quote=True),
+    })
+
+
+@app.get("/call", response_class=HTMLResponse)
+def call_page():
+    from html import escape
+    apply_url = getattr(config, "APPLICATION_URL", "")
+    return web_assets.html_page(STATIC_DIR / "call.html", fill={
+        "__CALL_EMBED__": _funnel_embed("CALL"),
+        "__APPLY_URL__": escape(apply_url, quote=True),
+    })
+
+
+@app.get("/applied", response_class=HTMLResponse)
+def applied_page():
+    return web_assets.html_page(STATIC_DIR / "applied.html", fill={
+        "__CALL_EMBED__": _funnel_embed("CALL"),
+    })
+
 
 # The owner's full course (2026-10-27): a new account to a finished video, recorded on Windows. Public, so it can be
 # shared in Discord and anywhere else; the video plays from the media CDN.
@@ -2512,6 +2555,10 @@ from webapp import money_niche_web as _money_niche_web
 app.include_router(_money_niche_web.make_router(_current_user, require_user, require_admin,
                                                 lambda *a, **k: track(*a, **k), frozenset(_DISPOSABLE_EMAIL_DOMAINS),
                                                 youtube_key=lambda: config.YOUTUBE_API_KEY))
+
+# Webinar replay: email gate → MailerLite subscription (server-side)
+from webapp import webinar_replay as _webinar_replay
+app.include_router(_webinar_replay.make_router())
 
 
 # ---------------------------------------------------------------------------
